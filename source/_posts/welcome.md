@@ -2,10 +2,10 @@
 title: 欢迎来到 Snowsky Blog
 date: 2026-11-24
 categories:
-  - 项目说明
+  - CG方向
 tags:
-  - Hexo
-  - 静态博客
+  - CG方向
+  - 学习笔记
 description: Snowsky Blog 的项目入口与写作说明。
 ---
 

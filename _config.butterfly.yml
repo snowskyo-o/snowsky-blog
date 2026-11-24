@@ -1,0 +1,19 @@
+aside:
+  card_tags:
+    enable: true
+    limit: 40
+    orderby: name
+    order: 1
+  card_webinfo:
+    enable: true
+    post_count: true
+    last_push_date: true
+
+busuanzi:
+  site_uv: true
+  site_pv: true
+  page_pv: true
+
+CDN:
+  option:
+    busuanzi: https://cn.vercount.one/js
