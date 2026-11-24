@@ -73,16 +73,15 @@ subtitle:
 font:
   global_font_size: 16px
   code_font_size: 14px
-  font_family: '"Times New Roman", "LXGW WenKai", "Liberation Serif", serif'
-  code_font_family: '"JetBrains Mono", "Cascadia Code", Consolas, monospace'
+  font_family: '"Snowsky Serif", "Snowsky Chinese"'
+  code_font_family: '"Snowsky Mono"'
 
 blog_title_font:
   font_link:
-  font_family: '"Times New Roman", "LXGW WenKai", "Liberation Serif", serif'
+  font_family: '"Snowsky Serif", "Snowsky Chinese"'
 
 inject:
   head:
-    - <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-webfont@1.1.0/style.css">
   bottom:
     - <link rel="stylesheet" href="/snowsky-blog/css/custom.css">
 
