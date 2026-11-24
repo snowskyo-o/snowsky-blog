@@ -43,6 +43,11 @@ menu:
 social:
   fab fa-github: https://github.com/snowskyo-o || GitHub || '#24292e'
 
+footer:
+  copyright:
+    enable: true
+    version: false
+
 favicon: /img/favicon.svg
 
 avatar:
