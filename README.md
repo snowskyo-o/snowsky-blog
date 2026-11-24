@@ -144,3 +144,33 @@ npx hexo generate
 3. 完成首页、文章页、项目页、个人简介页和图片集的基础版本。
 4. 检查桌面端、移动端、图片加载、文章链接和构建产物。
 5. 根据对比结果确定最终主题，再配置 GitHub Pages 自动部署。
+
+## 字体与文章封面
+
+字体优先在 [_config.butterfly.yml](/D:/Git%20project/snowsky-blog/_config.butterfly.yml) 中的 `font` 和 `blog_title_font` 配置。全站中文回退字体可以继续在 [source/css/custom.css](/D:/Git%20project/snowsky-blog/source/css/custom.css) 中调整。
+
+字体名称可以自由填写，但字体必须满足以下条件之一：
+
+- Windows、macOS 或移动设备已经预装该字体。
+- 字体文件放入站点并通过 CSS `@font-face` 声明。
+- 字体通过可靠的 CDN 引入。
+
+推荐使用：
+
+- 正文：系统字体、PingFang SC、Microsoft YaHei、HarmonyOS Sans SC、Noto Sans SC。
+- 标题：LXGW WenKai、Source Han Sans、Microsoft YaHei。
+- 英文代码：JetBrains Mono、Cascadia Code、Consolas。
+
+文章封面放入 `source/img/posts/`，例如：
+
+```text
+source/img/posts/cs144-lec01.jpg
+```
+
+然后在文章 Front Matter 中设置：
+
+```yaml
+cover: /img/posts/cs144-lec01.jpg
+```
+
+未设置封面时，Butterfly 会使用 `_config.butterfly.yml` 中 `cover.default_cover` 配置的默认横幅。

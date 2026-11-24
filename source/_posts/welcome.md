@@ -7,6 +7,7 @@ tags:
   - CG方向
   - 学习笔记
 description: Snowsky Blog 的项目入口与写作说明。
+cover: /img/banner.svg
 ---
 
 Snowsky Blog 是一个基于 Hexo 的静态个人博客，用于整理技术文档、项目展示和学习笔记。

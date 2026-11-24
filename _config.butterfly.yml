@@ -56,7 +56,12 @@ archive_img: /img/banner.svg
 tag_img: /img/banner.svg
 category_img: /img/banner.svg
 
-background: linear-gradient(135deg, #eef3f8 0%, #f8fafc 100%)
+cover:
+  index_enable: true
+  aside_enable: true
+  archives_enable: true
+  default_cover:
+    - /img/banner.svg
 
 subtitle:
   enable: true
