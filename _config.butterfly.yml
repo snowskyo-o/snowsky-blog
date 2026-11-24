@@ -25,6 +25,11 @@ busuanzi:
   site_pv: true
   page_pv: true
 
+code_blocks:
+  language: false
+  copy: true
+  shrink: false
+
 nav:
   logo:
   display_title: true
