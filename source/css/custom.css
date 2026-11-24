@@ -1,0 +1,46 @@
+:root {
+  --global-bg: #f5f7fa;
+  --card-bg: rgba(255, 255, 255, 0.92);
+  --font-color: #334155;
+  --hr-border: #dbe4ec;
+  --hr-before-color: #94a3b8;
+  --text-bg-hover: #e8eef5;
+}
+
+#nav {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 1px 12px rgba(15, 23, 42, 0.08);
+}
+
+#nav #blog_name a,
+#nav #menus a {
+  color: #1e293b;
+  font-weight: 600;
+}
+
+#page-header.full_page {
+  background-position: center;
+  background-size: cover;
+}
+
+#site-title {
+  text-shadow: 0 4px 16px rgba(15, 23, 42, 0.35);
+  letter-spacing: 0.02em;
+}
+
+#site-subtitle {
+  text-shadow: 0 2px 10px rgba(15, 23, 42, 0.35);
+}
+
+#aside-content .card-widget,
+.layout > div:first-child:not(.recent-posts) {
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+}
+
+@media (max-width: 768px) {
+  #nav #menus {
+    background: rgba(255, 255, 255, 0.96);
+  }
+}

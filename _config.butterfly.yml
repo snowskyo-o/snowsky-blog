@@ -1,4 +1,15 @@
 aside:
+  card_author:
+    enable: true
+    description: CG方向、技术文档与学习笔记
+    button:
+      enable: true
+      icon: fab fa-github
+      text: 关注我的 GitHub
+      link: https://github.com/snowskyo-o
+  card_announcement:
+    enable: true
+    content: 欢迎来到 Snowsky's Blog
   card_tags:
     enable: true
     limit: 40
@@ -13,6 +24,61 @@ busuanzi:
   site_uv: true
   site_pv: true
   page_pv: true
+
+nav:
+  logo:
+  display_title: true
+  display_post_title: true
+  fixed: true
+
+menu:
+  首页: / || fas fa-home
+  文章归档: /archives/ || fas fa-archive
+  分类: /categories/ || fas fa-folder-open
+  标签: /tags/ || fas fa-tags
+  项目: /projects/ || fas fa-folder-tree
+  图片集: /gallery/ || fas fa-images
+  关于: /about/ || fas fa-user
+
+social:
+  fab fa-github: https://github.com/snowskyo-o || GitHub || '#24292e'
+
+favicon: /img/favicon.svg
+
+avatar:
+  img: /img/avatar.svg
+  effect: true
+
+disable_top_img: false
+default_top_img: /img/banner.svg
+index_img: /img/banner.svg
+archive_img: /img/banner.svg
+tag_img: /img/banner.svg
+category_img: /img/banner.svg
+
+background: linear-gradient(135deg, #eef3f8 0%, #f8fafc 100%)
+
+subtitle:
+  enable: true
+  effect: true
+  source: false
+  sub:
+    - CG学习笔记与个人项目展示
+
+font:
+  global_font_size: 16px
+  code_font_size: 14px
+  font_family: '-apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "Noto Sans SC", sans-serif'
+  code_font_family: '"JetBrains Mono", Consolas, "Microsoft YaHei", monospace'
+
+blog_title_font:
+  font_link:
+  font_family: '"Segoe UI", "Microsoft YaHei", sans-serif'
+
+inject:
+  head:
+  bottom:
+    - <link rel="stylesheet" href="/snowsky-blog/css/custom.css">
 
 CDN:
   option:
