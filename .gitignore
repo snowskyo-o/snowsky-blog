@@ -1,0 +1,8 @@
+node_modules/
+public/
+.deploy*/
+.cache/
+db.json
+.DS_Store
+Thumbs.db
+*.log
