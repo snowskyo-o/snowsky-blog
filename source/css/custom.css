@@ -1,4 +1,4 @@
-:root {
+:root:not([data-theme="dark"]) {
   --global-bg: #f5f7fa;
   --card-bg: rgba(255, 255, 255, 0.92);
   --font-color: #334155;
@@ -125,8 +125,8 @@ figure.highlight .highlight-tools .code-lang * {
     backdrop-filter 0.25s ease;
 }
 
-#page-header.nav-fixed #nav,
-#page-header.nav-visible #nav {
+html:not([data-theme="dark"]) #page-header.nav-fixed #nav,
+html:not([data-theme="dark"]) #page-header.nav-visible #nav {
   background: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(12px);
   box-shadow: 0 1px 12px rgba(15, 23, 42, 0.08);
@@ -153,18 +153,18 @@ figure.highlight .highlight-tools .code-lang * {
   color: #ffffff;
 }
 
-#page-header.nav-fixed #nav #blog_name a,
-#page-header.nav-fixed #nav #menus a,
-#page-header.nav-fixed #nav #toggle-menu,
-#page-header.nav-visible #nav #blog_name a,
-#page-header.nav-visible #nav #menus a,
-#page-header.nav-visible #nav #toggle-menu {
+html:not([data-theme="dark"]) #page-header.nav-fixed #nav #blog_name a,
+html:not([data-theme="dark"]) #page-header.nav-fixed #nav #menus a,
+html:not([data-theme="dark"]) #page-header.nav-fixed #nav #toggle-menu,
+html:not([data-theme="dark"]) #page-header.nav-visible #nav #blog_name a,
+html:not([data-theme="dark"]) #page-header.nav-visible #nav #menus a,
+html:not([data-theme="dark"]) #page-header.nav-visible #nav #toggle-menu {
   color: #1e293b;
   text-shadow: none;
 }
 
-#nav #blog_name a,
-#nav #menus a {
+html:not([data-theme="dark"]) #nav #blog_name a,
+html:not([data-theme="dark"]) #nav #menus a {
   color: #1e293b;
   font-weight: 600;
 }
@@ -190,7 +190,7 @@ figure.highlight .highlight-tools .code-lang * {
 }
 
 @media (max-width: 768px) {
-  #nav #menus {
+  html:not([data-theme="dark"]) #nav #menus {
     background: rgba(255, 255, 255, 0.96);
   }
 }
