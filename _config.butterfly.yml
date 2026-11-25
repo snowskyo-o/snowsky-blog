@@ -63,10 +63,10 @@ disable_top_img: false
 
 subtitle:
   enable: true
-  effect: true
+  effect: false
   source: false
   sub:
-    - 三脚猫不喜欢喝咖啡
+    - 三脚猫不喜欢喝咖啡😭
 
 font:
   global_font_size: 16px
