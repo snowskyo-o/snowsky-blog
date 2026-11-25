@@ -113,6 +113,10 @@ body {
   background-color: transparent;
 }
 
+#page-header.post-bg {
+  background-image: none !important;
+}
+
 #web_bg.bg-animation {
   animation: none;
   opacity: 1;
