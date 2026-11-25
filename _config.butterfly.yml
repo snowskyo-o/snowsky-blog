@@ -26,7 +26,7 @@ busuanzi:
   page_pv: true
 
 code_blocks:
-  language: false
+  language: true
   copy: true
   shrink: false
 
