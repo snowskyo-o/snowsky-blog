@@ -7,7 +7,7 @@ tags:
   - CG方向
   - 学习笔记
 description: Snowsky Blog 的项目入口与写作说明。
-cover: /img/site/banner.svg
+cover: /img/backgrounds/秒速5厘米.jpg
 ---
 Snowsky Blog 是一个基于 Hexo 的静态个人博客，用于整理技术文档、项目展示和学习笔记。
 

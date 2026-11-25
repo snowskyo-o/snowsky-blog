@@ -197,15 +197,15 @@ cover: /img/posts/cs144-lec01.jpg
 
 ```yaml
 site_image: /img/site/avatar.jpg
-banner: /img/site/banner.svg
+banner: false
 web_background: /img/backgrounds/秒速5厘米.jpg
-default_post_cover: /img/site/banner.svg
+default_post_cover: /img/backgrounds/秒速5厘米.jpg
 ```
 
 只需替换这些路径，Hexo 构建时会由 [scripts/sync-images.js](/D:/Git%20project/snowsky-blog/scripts/sync-images.js) 同步到 Butterfly。
 
 - `site_image` 同时用于作者头像和网站 favicon，不需要分别配置。
-- 头像、favicon 和站点横幅放在 `source/img/site/`。
+- 头像和 favicon 放在 `source/img/site/`。设置 `banner: false` 后，顶部会显示固定页面背景，不使用单独的横幅图。
 - `web_background: false` 表示不启用固定背景；将其设置为 `/img/backgrounds/文件名.jpg` 可启用 `source/img/backgrounds/` 中的图片。
 - 每篇文章的封面放在 `source/img/posts/`，并在文章 Front Matter 中使用 `/img/posts/文件名.jpg`。
 - 默认封面只影响未在文章 Front Matter 中设置 `cover` 的文章。
