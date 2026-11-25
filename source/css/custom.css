@@ -98,6 +98,12 @@ body,
   font-family: "Snowsky Serif", "Snowsky Chinese";
 }
 
+#nav .site-name,
+#nav .site-page,
+#site-subtitle {
+  font-family: "Snowsky Chinese";
+}
+
 body {
   background: transparent;
   background-attachment: fixed;

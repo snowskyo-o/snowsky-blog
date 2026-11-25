@@ -10,10 +10,10 @@ aside:
   card_announcement:
     enable: true
     content: |
-      欢迎来到雪天的博客<br>
-      这里记录学习、项目和日常琐碎。<br>
-      目标成为一名优秀的内容创作，理想是真正享受学习创作生活。<br>
-      慢慢更新，感谢你的来访！
+      欢迎来到雪天❄️的博客<br>
+      这里记录学习、项目和日常琐碎。🤗 <br>
+      目标成为一名优秀的内容创作者，真正享受学习、创作与生活。<br>
+      慢慢更新，感谢你的来访！(●'◡'●)
   card_tags:
     enable: true
     limit: 40
@@ -66,7 +66,7 @@ subtitle:
   effect: false
   source: false
   sub:
-    - 三脚猫不喜欢喝咖啡😭
+    - 三脚猫不喜欢喝咖啡🥲
 
 font:
   global_font_size: 16px
