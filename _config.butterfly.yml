@@ -5,7 +5,7 @@ aside:
     button:
       enable: true
       icon: fab fa-github
-      text: 关注我的 GitHub
+      text: Follow Me
       link: https://github.com/snowskyo-o
   card_announcement:
     enable: true
@@ -47,6 +47,8 @@ menu:
 
 social:
   fab fa-github: https://github.com/snowskyo-o || GitHub || '#24292e'
+  fas fa-envelope: mailto:wrytui2364687@outlook.com || Outlook 邮箱 || '#4a7dbe'
+  fab fa-bilibili: https://space.bilibili.com/49963549 || Bilibili || '#fb7299'
 
 footer:
   copyright:
