@@ -1,7 +1,7 @@
 aside:
   card_author:
     enable: true
-    description: CG方向、技术文档与学习笔记
+    description: あたしって、ほんとバカ
     button:
       enable: true
       icon: fab fa-github
