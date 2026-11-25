@@ -61,7 +61,7 @@
 
 @font-face {
   font-family: "Snowsky Chinese";
-  src: url("/snowsky-blog/fonts/LXGWWenKai-Medium.ttf") format("truetype");
+  src: url("/snowsky-blog/fonts/LXGWWenKai-Medium.woff2") format("woff2");
   font-style: normal;
   font-weight: 700;
   font-display: block;
