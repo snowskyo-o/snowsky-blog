@@ -113,6 +113,11 @@ body {
   background-color: transparent;
 }
 
+#web_bg.bg-animation {
+  animation: none;
+  opacity: 1;
+}
+
 html:not([data-theme="dark"]) #web_bg::before {
   position: absolute;
   inset: 0;
