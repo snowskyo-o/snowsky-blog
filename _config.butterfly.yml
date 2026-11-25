@@ -1,7 +1,7 @@
 aside:
   card_author:
     enable: true
-    description: あたしって、ほんとバカ
+    description: 笨蛋三脚猫
     button:
       enable: true
       icon: fab fa-github

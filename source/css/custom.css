@@ -163,10 +163,14 @@ html:not([data-theme="dark"]) #page-header.nav-visible #nav #toggle-menu {
   text-shadow: none;
 }
 
+#nav .site-name {
+  font-weight: 400;
+}
+
 html:not([data-theme="dark"]) #nav #blog_name a,
 html:not([data-theme="dark"]) #nav #menus a {
   color: #1e293b;
-  font-weight: 600;
+  font-weight: 400;
 }
 
 #page-header.full_page {

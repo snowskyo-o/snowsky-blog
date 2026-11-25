@@ -113,13 +113,26 @@ snowsky-blog/
 
 两种主题使用同一批文章、项目数据和图片进行对比，最终根据开发成本、阅读体验、移动端适配、性能和维护难度选择一个作为正式主题。
 
+## 写作与本地预览
+
+在项目根目录运行以下命令新建文章：
+
+```powershell
+npx hexo new post "文章标题"
+```
+
+Hexo 会在 `source/_posts/` 中创建 Markdown 文件，可以直接用 IDE 打开并编辑。启动本地预览：
+
+```powershell
+npm run server
+```
+
 ## 构建与部署边界
 
-本地开发阶段：
+首次使用时安装依赖：
 
 ```powershell
 npm install
-npx hexo server
 ```
 
 生成静态文件：
