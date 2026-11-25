@@ -53,25 +53,7 @@ footer:
     enable: true
     version: false
 
-favicon: /img/favicon.svg
-
-avatar:
-  img: /img/avatar.svg
-  effect: true
-
 disable_top_img: false
-default_top_img: /img/banner.svg
-index_img: /img/banner.svg
-archive_img: /img/banner.svg
-tag_img: /img/banner.svg
-category_img: /img/banner.svg
-
-cover:
-  index_enable: true
-  aside_enable: true
-  archives_enable: true
-  default_cover:
-    - /img/banner.svg
 
 subtitle:
   enable: true

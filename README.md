@@ -174,3 +174,22 @@ cover: /img/posts/cs144-lec01.jpg
 ```
 
 未设置封面时，Butterfly 会使用 `_config.butterfly.yml` 中 `cover.default_cover` 配置的默认横幅。
+
+## 集中图片配置
+
+头像、顶部横幅、固定背景和默认文章封面统一在 [images.yml](/D:/Git%20project/snowsky-blog/images.yml) 配置：
+
+```yaml
+avatar: /img/avatar.svg
+favicon: /img/favicon.svg
+banner: /img/banner.svg
+web_background: false
+default_post_cover: /img/banner.svg
+```
+
+只需替换这些路径，Hexo 构建时会由 [scripts/sync-images.js](/D:/Git%20project/snowsky-blog/scripts/sync-images.js) 同步到 Butterfly。
+
+- 将图片放入 `source/img/` 后使用 `/img/文件名.jpg`。
+- `web_background: false` 表示不启用固定背景。
+- `web_background: /img/background.jpg` 可以启用固定背景图。
+- 默认封面只影响未在文章 Front Matter 中设置 `cover` 的文章。

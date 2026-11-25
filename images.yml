@@ -1,0 +1,15 @@
+# Central image settings for the blog.
+# All paths start with / and are relative to the generated site root.
+# Replace these values only; keep the script and theme configuration unchanged.
+
+avatar: /img/avatar.svg
+favicon: /img/favicon.svg
+
+# Full-width image used by the homepage and page headers.
+banner: /img/banner.svg
+
+# Fixed background behind page cards. Set to false to disable.
+web_background: false
+
+# Fallback cover for posts that do not set cover in Front Matter.
+default_post_cover: /img/banner.svg

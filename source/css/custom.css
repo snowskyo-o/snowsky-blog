@@ -99,7 +99,7 @@ body,
 }
 
 body {
-  background: linear-gradient(135deg, #eef3f8 0%, #f8fafc 100%);
+  background: transparent;
   background-attachment: fixed;
 }
 
