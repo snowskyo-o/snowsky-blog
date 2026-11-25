@@ -8,8 +8,8 @@ site_image: /img/site/泉此方.jpeg
 # Full-width image used by the homepage and page headers.
 banner: /img/site/banner.svg
 
-# Fixed background behind page cards. Store background files in source/img/backgrounds/.
-web_background: false
+# Fixed background behind page cards.
+web_background: /img/backgrounds/秒速5厘米.jpg
 
 # Fallback cover for posts that do not set cover in Front Matter.
 default_post_cover: /img/site/banner.svg

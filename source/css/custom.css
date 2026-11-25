@@ -103,6 +103,13 @@ body {
   background-attachment: fixed;
 }
 
+html:not([data-theme="dark"]) #web_bg::before {
+  position: absolute;
+  inset: 0;
+  background-color: rgba(15, 23, 42, 0.2);
+  content: "";
+}
+
 code,
 pre,
 kbd,
