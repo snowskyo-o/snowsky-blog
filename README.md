@@ -66,7 +66,10 @@ snowsky-blog/
 │   ├── about/              # 个人简介页面
 │   ├── projects/           # 项目展示页面
 │   ├── gallery/            # 图片集页面
-│   └── images/             # 头像、文章图和项目图
+│   └── img/
+│       ├── site/           # 头像、网站图标和站点横幅
+│       ├── backgrounds/    # 页面背景图
+│       └── posts/          # 文章封面
 ├── themes/
 │   ├── butterfly/          # Butterfly 方案，作为快速原型
 │   └── portfolio/          # 自制主题方案，按需创建
@@ -79,14 +82,14 @@ snowsky-blog/
 
 - 文章使用 Markdown 管理，Front Matter 保存标题、日期、分类、标签和封面等元数据。
 - 项目展示优先使用 Markdown；结构化项目卡片可以使用 YAML 或 JSON 数据文件。
-- 少量图片放在 `source/images/`，统一压缩为 WebP、AVIF 或合理大小的 PNG/JPEG。
+- 图片按用途放在 `source/img/site/`、`source/img/backgrounds/` 或 `source/img/posts/`，并统一压缩为 WebP、AVIF 或合理大小的 PNG/JPEG。
 - 暂不保存用户上传内容、密码、私密文件或实时数据。
 - 当图片规模明显增大时，再评估对象存储和 CDN，不提前引入数据库。
 
 ## 后续可选功能：七牛云图床
 
 - 已预留使用七牛云对象存储作为博客图床的后续方案，可用于存放文章配图、项目截图和图片集资源。
-- 当前开发和测试阶段不接入七牛云，不增加上传接口、后台或数据库；图片仍优先管理在 `source/images/`。
+- 当前开发和测试阶段不接入七牛云，不增加上传接口、后台或数据库；图片仍优先管理在 `source/img/`。
 - 图片规模、访问量或主题迁移成本提高后，再评估接入七牛云及 CDN，替换或迁移现有图片链接。
 - 七牛云密钥、访问域名等配置信息不写入源码仓库，接入时使用环境变量或仓库提供的安全配置方式管理。
 
@@ -161,7 +164,7 @@ npx hexo generate
 - 标题：LXGW WenKai、Source Han Sans、Microsoft YaHei。
 - 英文代码：JetBrains Mono、Cascadia Code、Consolas。
 
-文章封面放入 `source/img/posts/`，例如：
+每篇文章单独使用的封面放入 `source/img/posts/`，例如：
 
 ```text
 source/img/posts/cs144-lec01.jpg
@@ -173,23 +176,23 @@ source/img/posts/cs144-lec01.jpg
 cover: /img/posts/cs144-lec01.jpg
 ```
 
-未设置封面时，Butterfly 会使用 `_config.butterfly.yml` 中 `cover.default_cover` 配置的默认横幅。
+未设置封面时，会使用 `images.yml` 中 `default_post_cover` 指定的默认图片。
 
 ## 集中图片配置
 
-头像、顶部横幅、固定背景和默认文章封面统一在 [images.yml](/D:/Git%20project/snowsky-blog/images.yml) 配置：
+站点图片、顶部横幅、固定背景和默认文章封面统一在 [images.yml](/D:/Git%20project/snowsky-blog/images.yml) 配置：
 
 ```yaml
-avatar: /img/avatar.svg
-favicon: /img/favicon.svg
-banner: /img/banner.svg
+site_image: /img/site/avatar.jpg
+banner: /img/site/banner.svg
 web_background: false
-default_post_cover: /img/banner.svg
+default_post_cover: /img/site/banner.svg
 ```
 
 只需替换这些路径，Hexo 构建时会由 [scripts/sync-images.js](/D:/Git%20project/snowsky-blog/scripts/sync-images.js) 同步到 Butterfly。
 
-- 将图片放入 `source/img/` 后使用 `/img/文件名.jpg`。
-- `web_background: false` 表示不启用固定背景。
-- `web_background: /img/background.jpg` 可以启用固定背景图。
+- `site_image` 同时用于作者头像和网站 favicon，不需要分别配置。
+- 头像、favicon 和站点横幅放在 `source/img/site/`。
+- `web_background: false` 表示不启用固定背景；设置为 `/img/backgrounds/background.jpg` 可启用 `source/img/backgrounds/` 中的图片。
+- 每篇文章的封面放在 `source/img/posts/`，并在文章 Front Matter 中使用 `/img/posts/文件名.jpg`。
 - 默认封面只影响未在文章 Front Matter 中设置 `cover` 的文章。

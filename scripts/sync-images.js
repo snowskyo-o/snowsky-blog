@@ -12,14 +12,16 @@ hexo.extend.filter.register('before_generate', () => {
 
   if (typeof theme !== 'object') return;
 
+  const siteImage = images.site_image || '';
+
   theme.avatar = Object.assign({}, theme.avatar, {
-    img: images.avatar,
+    img: siteImage,
     effect: theme.avatar && theme.avatar.effect !== undefined
       ? theme.avatar.effect
       : true
   });
 
-  theme.favicon = images.favicon || theme.favicon;
+  theme.favicon = siteImage || theme.favicon;
   theme.default_top_img = images.banner || '';
   theme.index_img = images.banner || '';
   theme.archive_img = images.banner || '';
