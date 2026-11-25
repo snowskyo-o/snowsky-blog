@@ -80,8 +80,8 @@ blog_title_font:
 
 inject:
   head:
-  bottom:
     - <link rel="stylesheet" href="/snowsky-blog/css/custom.css">
+  bottom:
 
 CDN:
   option:
