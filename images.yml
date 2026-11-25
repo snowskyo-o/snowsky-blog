@@ -2,8 +2,8 @@
 # All paths start with / and are relative to the generated site root.
 # Replace these values only; keep the script and theme configuration unchanged.
 
-avatar: /img/avatar.svg
-favicon: /img/favicon.svg
+avatar: /img/泉此方.jpeg
+favicon: /img/泉此方.jpeg
 
 # Full-width image used by the homepage and page headers.
 banner: /img/banner.svg
