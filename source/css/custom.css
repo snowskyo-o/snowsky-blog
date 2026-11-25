@@ -138,6 +138,31 @@ figure.highlight .highlight-tools .code-lang * {
   box-shadow: none;
 }
 
+#page-header.full_page:not(.nav-fixed):not(.nav-visible) #nav #blog_name a,
+#page-header.full_page:not(.nav-fixed):not(.nav-visible) #nav #menus a,
+#page-header.full_page:not(.nav-fixed):not(.nav-visible) #nav #toggle-menu,
+#page-header.full_page:not(.nav-fixed):not(.nav-visible) #nav .site-name,
+#page-header.full_page:not(.nav-fixed):not(.nav-visible) #nav .site-page {
+  color: #ffffff;
+  text-shadow: 0 1px 8px rgba(15, 23, 42, 0.35);
+}
+
+#page-header.full_page:not(.nav-fixed):not(.nav-visible) #nav a:hover,
+#page-header.full_page:not(.nav-fixed):not(.nav-visible) #nav .site-page:hover,
+#page-header.full_page:not(.nav-fixed):not(.nav-visible) #nav #toggle-menu:hover {
+  color: #ffffff;
+}
+
+#page-header.nav-fixed #nav #blog_name a,
+#page-header.nav-fixed #nav #menus a,
+#page-header.nav-fixed #nav #toggle-menu,
+#page-header.nav-visible #nav #blog_name a,
+#page-header.nav-visible #nav #menus a,
+#page-header.nav-visible #nav #toggle-menu {
+  color: #1e293b;
+  text-shadow: none;
+}
+
 #nav #blog_name a,
 #nav #menus a {
   color: #1e293b;
