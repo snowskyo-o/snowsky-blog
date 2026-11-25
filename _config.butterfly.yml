@@ -34,11 +34,11 @@ nav:
   logo:
   display_title: true
   display_post_title: true
-  fixed: true
+  fixed: false
 
 menu:
   首页: / || fas fa-home
-  文章归档: /archives/ || fas fa-archive
+  归档: /archives/ || fas fa-archive
   分类: /categories/ || fas fa-folder-open
   标签: /tags/ || fas fa-tags
   项目: /projects/ || fas fa-folder-tree
