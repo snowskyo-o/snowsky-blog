@@ -502,16 +502,12 @@ html[data-theme="dark"] .gallery-batch-index {
   z-index: 80;
   display: flex;
   width: 7.25rem;
-  padding: 0.7rem 0.6rem 0.6rem;
+  padding: 0.35rem 0.25rem;
   transform: translateY(-50%);
   flex-direction: column;
   gap: 0.15rem;
-  border: 1px solid rgba(255, 255, 255, 0.38);
-  border-radius: 0.85rem;
-  background: rgba(238, 244, 250, 0.5);
-  -webkit-backdrop-filter: blur(10px) saturate(115%);
-  backdrop-filter: blur(10px) saturate(115%);
-  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.12);
+  border: 0;
+  background: transparent;
 }
 
 .gallery-mini-timeline[hidden] {
@@ -521,7 +517,7 @@ html[data-theme="dark"] .gallery-batch-index {
 .gallery-mini-timeline button {
   border: 0;
   background: transparent;
-  color: #26384d;
+  color: #102a43;
   cursor: pointer;
   font-family: "Snowsky Chinese", sans-serif;
 }
@@ -532,10 +528,10 @@ html[data-theme="dark"] .gallery-batch-index {
   justify-content: center;
   gap: 0;
   padding: 0.25rem 0.2rem 0.5rem;
-  font-size: 0.76rem;
-  font-weight: 600;
+  font-size: 0.82rem;
+  font-weight: 700;
   white-space: nowrap;
-  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.75);
+  text-shadow: 0 0 2px #fff, 0 0 6px rgba(255, 255, 255, 0.98), 0 1px 10px rgba(255, 255, 255, 0.9);
 }
 
 .gallery-mini-arrow {
@@ -545,20 +541,29 @@ html[data-theme="dark"] .gallery-batch-index {
 .gallery-mini-dates {
   position: relative;
   display: flex;
-  padding: 0.12rem 0;
+  max-height: 14rem;
+  padding: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
   flex-direction: column;
   gap: 0;
+  overscroll-behavior-y: contain;
+  scrollbar-color: rgba(55, 77, 102, 0.48) transparent;
+  scrollbar-width: thin;
+  touch-action: pan-y;
 }
 
-.gallery-mini-dates::before {
-  position: absolute;
-  top: 0.75rem;
-  bottom: 0.75rem;
-  left: 0.88rem;
-  width: 2px;
+.gallery-mini-dates::-webkit-scrollbar {
+  width: 4px;
+}
+
+.gallery-mini-dates::-webkit-scrollbar-thumb {
   border-radius: 999px;
-  background: rgba(55, 77, 102, 0.62);
-  content: "";
+  background: rgba(55, 77, 102, 0.48);
+}
+
+.gallery-mini-dates::-webkit-scrollbar-track {
+  background: transparent;
 }
 
 .gallery-mini-date {
@@ -567,10 +572,20 @@ html[data-theme="dark"] .gallery-batch-index {
   padding: 0.4rem 0.15rem 0.4rem 2rem;
   text-align: left;
   font-family: "Snowsky Mono", monospace !important;
-  font-size: 0.78rem;
-  font-weight: 600;
-  opacity: 0.86;
-  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.85);
+  font-size: 0.84rem;
+  font-weight: 700;
+  opacity: 1;
+  text-shadow: 0 0 2px #fff, 0 0 6px rgba(255, 255, 255, 0.98), 0 1px 10px rgba(255, 255, 255, 0.9);
+}
+
+.gallery-mini-date:not(:last-child)::after {
+  position: absolute;
+  top: 50%;
+  bottom: -50%;
+  left: 0.88rem;
+  width: 2px;
+  background: rgba(36, 59, 83, 0.86);
+  content: "";
 }
 
 .gallery-mini-date::before {
@@ -582,32 +597,33 @@ html[data-theme="dark"] .gallery-batch-index {
   height: 0.5rem;
   transform: translateY(-50%);
   border-radius: 50%;
-  background: #425b76;
-  box-shadow: 0 0 0 2px rgba(238, 244, 250, 0.58);
+  background: #243b53;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.82), 0 1px 5px rgba(15, 23, 42, 0.45);
   content: "";
   transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
 
 .gallery-mini-date:hover,
 .gallery-mini-date.is-active {
-  color: #176fa8;
+  color: #006fb9;
   opacity: 1;
 }
 
 .gallery-mini-date:hover::before,
 .gallery-mini-date.is-active::before {
   transform: translateY(-50%) scale(1.25);
-  background: #4aa3df;
-  box-shadow: 0 0 0 3px rgba(74, 163, 223, 0.2);
+  background: #159fe3;
+  box-shadow: 0 0 0 3px rgba(21, 159, 227, 0.3), 0 1px 6px rgba(15, 23, 42, 0.45);
 }
 
 .gallery-mini-collapse {
   margin-top: 0.2rem;
   padding: 0.55rem 0.2rem 0.15rem;
   border-top: 1px solid rgba(55, 77, 102, 0.2) !important;
-  font-size: 0.72rem;
-  font-weight: 600;
-  opacity: 0.86;
+  font-size: 0.78rem;
+  font-weight: 700;
+  opacity: 1;
+  text-shadow: 0 0 2px #fff, 0 0 6px rgba(255, 255, 255, 0.98), 0 1px 10px rgba(255, 255, 255, 0.9);
 }
 
 .gallery-mini-collapse:hover,
@@ -617,23 +633,21 @@ html[data-theme="dark"] .gallery-batch-index {
 }
 
 html[data-theme="dark"] .gallery-mini-timeline {
-  border-color: rgba(203, 213, 225, 0.16);
-  background: rgba(15, 23, 35, 0.68);
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.24);
+  background: transparent;
 }
 
 html[data-theme="dark"] .gallery-mini-timeline button {
   color: #e4edf7;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+  text-shadow: 0 0 2px #000, 0 0 6px rgba(0, 0, 0, 0.96), 0 1px 10px rgba(0, 0, 0, 0.9);
 }
 
-html[data-theme="dark"] .gallery-mini-dates::before {
+html[data-theme="dark"] .gallery-mini-date:not(:last-child)::after {
   background: rgba(174, 199, 224, 0.58);
 }
 
 html[data-theme="dark"] .gallery-mini-date::before {
-  background: #9cb4cc;
-  box-shadow: 0 0 0 2px rgba(15, 23, 35, 0.78);
+  background: #c1d3e5;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.88), 0 1px 5px rgba(0, 0, 0, 0.72);
 }
 
 html[data-theme="dark"] .gallery-mini-date:hover,

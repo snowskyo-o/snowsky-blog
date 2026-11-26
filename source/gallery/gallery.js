@@ -15,6 +15,7 @@
   let selectedTag = '';
   const initialDayCount = 3;
   const dayLoadBatchSize = 10;
+  const timelineRevealScrollTop = 120;
   const expandedYears = new Map();
   const expandedMonths = new Map();
   const paginationCleanups = new Set();
@@ -25,6 +26,7 @@
   let miniTimeline = null;
   let miniTimelineLabel = null;
   let miniTimelineDates = null;
+  let activeTimelineDay = '';
   let timelineToggle = null;
   const descriptionObserver = typeof ResizeObserver === 'function'
     ? new ResizeObserver((entries) => {
@@ -310,15 +312,6 @@
     return controller;
   }
 
-  function getMajorDates(entries, maximum = 7) {
-    if (entries.length <= maximum) return entries.map(([day]) => day);
-    const indices = new Set();
-    for (let index = 0; index < maximum; index += 1) {
-      indices.add(Math.round(index * (entries.length - 1) / (maximum - 1)));
-    }
-    return [...indices].sort((a, b) => a - b).map((index) => entries[index][0]);
-  }
-
   function updateTimelineToggle() {
     if (!timelineToggle) return;
     timelineToggle.classList.toggle('is-disabled', !timelineEnabled);
@@ -400,11 +393,12 @@
     ensureMiniTimeline();
     if (activeMonthController === controller && miniTimelineDates.childElementCount) return;
     activeMonthController = controller;
+    activeTimelineDay = '';
     const [year, month] = controller.yearMonth.split('-');
     miniTimelineLabel.textContent = `${year} · ${Number(month)} 月`;
     miniTimelineDates.replaceChildren();
 
-    getMajorDates(controller.entries).forEach((day) => {
+    controller.entries.forEach(([day]) => {
       const button = element('button', 'gallery-mini-date', day.slice(5).replace('-', '.'));
       button.type = 'button';
       button.dataset.day = day;
@@ -424,9 +418,16 @@
     if (!timelineEnabled) {
       if (miniTimeline) miniTimeline.hidden = true;
       activeMonthController = null;
+      activeTimelineDay = '';
       return;
     }
     ensureMiniTimeline();
+    if (window.scrollY < timelineRevealScrollTop) {
+      miniTimeline.hidden = true;
+      activeMonthController = null;
+      activeTimelineDay = '';
+      return;
+    }
     const controllers = [...monthControllers.values()].filter((controller) => (
       controller.monthElement.open && controller.monthElement.isConnected
     ));
@@ -464,18 +465,22 @@
       }
     });
     const dateButtons = [...miniTimelineDates.querySelectorAll('.gallery-mini-date')];
-    const activeTimestamp = Date.parse(activeDay);
-    const nearestButton = dateButtons.reduce((nearest, button) => {
-      if (!nearest || Math.abs(Date.parse(button.dataset.day) - activeTimestamp)
-        < Math.abs(Date.parse(nearest.dataset.day) - activeTimestamp)) return button;
-      return nearest;
-    }, null);
+    let activeButton = null;
     dateButtons.forEach((button) => {
-      const isActive = button === nearestButton;
+      const isActive = button.dataset.day === activeDay;
       button.classList.toggle('is-active', isActive);
-      if (isActive) button.setAttribute('aria-current', 'date');
+      if (isActive) {
+        button.setAttribute('aria-current', 'date');
+        activeButton = button;
+      }
       else button.removeAttribute('aria-current');
     });
+    if (activeButton && activeTimelineDay !== activeDay) {
+      activeTimelineDay = activeDay;
+      const targetTop = activeButton.offsetTop
+        - ((miniTimelineDates.clientHeight - activeButton.offsetHeight) / 2);
+      miniTimelineDates.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+    }
   }
 
   function renderGallery(batches) {
@@ -483,6 +488,7 @@
     descriptionObserver?.disconnect();
     monthControllers.clear();
     activeMonthController = null;
+    activeTimelineDay = '';
     if (miniTimeline) miniTimeline.hidden = true;
     const visibleBatches = batches.filter((batch) => (
       !selectedTag || batch.tags.includes(selectedTag)
