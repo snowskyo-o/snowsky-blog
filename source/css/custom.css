@@ -271,37 +271,107 @@ html:not([data-theme="dark"]) #nav #menus a {
 }
 
 .gallery-year-heading {
-  margin: 0 0 1.4rem;
+  margin: 0;
   padding-bottom: 0.65rem;
   border-bottom: 1px solid var(--hr-border);
   font-size: 1.8rem;
 }
 
 .gallery-month {
-  margin: 0 0 2.5rem;
+  margin: 1.4rem 0 2.5rem;
 }
 
 .gallery-month-heading {
-  margin: 0 0 1.2rem;
+  margin: 0;
+  padding: 0.35rem 0 0.7rem;
   font-size: 1.12rem;
   font-weight: 600;
   opacity: 0.82;
 }
 
+.gallery-year-heading,
+.gallery-month-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.gallery-year-heading::-webkit-details-marker,
+.gallery-month-heading::-webkit-details-marker {
+  display: none;
+}
+
+.gallery-year-heading::before,
+.gallery-month-heading::before {
+  content: "›";
+  flex: 0 0 auto;
+  transition: transform 0.2s ease;
+}
+
+.gallery-year[open] > .gallery-year-heading::before,
+.gallery-month[open] > .gallery-month-heading::before {
+  transform: rotate(90deg);
+}
+
+.gallery-year-heading-label,
+.gallery-month-heading-label {
+  min-width: 0;
+}
+
+.gallery-fold-count {
+  margin-left: auto;
+  padding: 0.15rem 0.55rem;
+  border: 1px solid var(--hr-border);
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 400;
+  line-height: 1.4;
+  opacity: 0.65;
+}
+
+.gallery-day {
+  margin: 0 0 2.5rem;
+}
+
+.gallery-day-heading {
+  display: block;
+  margin: 0 0 1rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  opacity: 0.7;
+}
+
 .gallery-batch {
-  margin: 0 0 2rem;
+  margin: 0 0 1.5rem;
+}
+
+.gallery-batch + .gallery-batch {
+  padding-top: 1.5rem;
+  border-top: 1px dashed var(--hr-border);
 }
 
 .gallery-batch-metadata {
   margin: 0 0 0.9rem;
 }
 
-.gallery-batch-date {
-  display: block;
-  margin-bottom: 0.35rem;
-  font-size: 0.78rem;
-  letter-spacing: 0.04em;
-  opacity: 0.62;
+.gallery-batch-metadata:empty {
+  display: none;
+}
+
+.gallery-batch-index {
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: 0.55rem;
+  padding: 0.12rem 0.55rem;
+  border: 1px solid var(--hr-border);
+  border-radius: 999px;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  opacity: 0.72;
 }
 
 .gallery-batch-description {
@@ -350,6 +420,8 @@ html:not([data-theme="dark"]) #nav #menus a {
 
 .gallery-photo:focus-visible,
 .gallery-filter:focus-visible,
+.gallery-year-heading:focus-visible,
+.gallery-month-heading:focus-visible,
 .gallery-lightbox button:focus-visible {
   outline: 3px solid #7c93ad;
   outline-offset: 3px;
@@ -486,6 +558,8 @@ html:not([data-theme="dark"]) #nav #menus a {
 
 @media (prefers-reduced-motion: reduce) {
   .gallery-filter,
+  .gallery-year-heading::before,
+  .gallery-month-heading::before,
   .gallery-photo {
     transition: none;
   }

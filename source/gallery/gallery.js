@@ -15,6 +15,8 @@
   let activePhotos = [];
   let activePhotoIndex = 0;
   let selectedTag = '';
+  const expandedYears = new Map();
+  const expandedMonths = new Map();
 
   function element(tagName, className, text) {
     const node = document.createElement(tagName);
@@ -36,6 +38,46 @@
     return date.slice(0, 10).replace(/-/g, '.');
   }
 
+  function getBatchLabel(batch) {
+    const date = getDateLabel(batch.createdAt);
+    return batch.dayBatchCount > 1
+      ? `${date} · 批次 ${batch.dayBatchNumber}`
+      : date;
+  }
+
+  function numberDailyBatches(batches) {
+    const totals = new Map();
+    batches.forEach((batch) => {
+      const day = batch.createdAt.slice(0, 10);
+      totals.set(day, (totals.get(day) || 0) + 1);
+    });
+
+    const positions = new Map();
+    return batches.map((batch) => {
+      const day = batch.createdAt.slice(0, 10);
+      const dayBatchNumber = (positions.get(day) || 0) + 1;
+      positions.set(day, dayBatchNumber);
+      return {
+        ...batch,
+        dayBatchCount: totals.get(day),
+        dayBatchNumber
+      };
+    });
+  }
+
+  function getPhotoCount(batches) {
+    return batches.reduce((total, batch) => total + batch.images.length, 0);
+  }
+
+  function createFoldSummary(className, label, count) {
+    const summary = element('summary', className);
+    summary.append(
+      element('span', `${className}-label`, label),
+      element('span', 'gallery-fold-count', `${count} 张`)
+    );
+    return summary;
+  }
+
   function createTag(label, className) {
     return element('span', className || 'gallery-tag', label);
   }
@@ -47,7 +89,7 @@
     lightboxImage.src = photo.image.src;
     lightboxImage.alt = photo.image.alt;
     lightboxDescription.textContent = photo.batch.description || photo.image.alt;
-    lightboxDate.textContent = getDateLabel(photo.batch.createdAt);
+    lightboxDate.textContent = getBatchLabel(photo.batch);
     lightboxTags.replaceChildren();
 
     photo.batch.tags.forEach((tag) => {
@@ -65,12 +107,12 @@
     dialog.showModal();
   }
 
-  function appendBatch(monthElement, batch, photos) {
+  function appendBatch(dayElement, batch, showBatchNumber) {
     const batchElement = element('section', 'gallery-batch');
     const metadata = element('header', 'gallery-batch-metadata');
-    const time = element('time', 'gallery-batch-date', getDateLabel(batch.createdAt));
-    time.dateTime = batch.createdAt;
-    metadata.append(time);
+    if (showBatchNumber) {
+      metadata.append(element('span', 'gallery-batch-index', `批次 ${batch.dayBatchNumber}`));
+    }
 
     if (batch.description) {
       metadata.append(element('p', 'gallery-batch-description', batch.description));
@@ -98,11 +140,28 @@
       button.append(image);
       button.addEventListener('click', () => openLightbox(batchPhotos, index));
       wall.append(button);
-      photos.push(photo);
     });
 
     batchElement.append(metadata, wall);
-    monthElement.append(batchElement);
+    dayElement.append(batchElement);
+  }
+
+  function appendDays(monthElement, batches) {
+    const days = new Map();
+    batches.forEach((batch) => {
+      const day = batch.createdAt.slice(0, 10);
+      if (!days.has(day)) days.set(day, []);
+      days.get(day).push(batch);
+    });
+
+    days.forEach((dayBatches, day) => {
+      const dayElement = element('section', 'gallery-day');
+      const heading = element('time', 'gallery-day-heading', getDateLabel(day));
+      heading.dateTime = day;
+      dayElement.append(heading);
+      dayBatches.forEach((batch) => appendBatch(dayElement, batch, batch.dayBatchCount > 1));
+      monthElement.append(dayElement);
+    });
   }
 
   function renderGallery(batches) {
@@ -130,22 +189,61 @@
       months.get(yearMonth).push(batch);
     });
 
-    const visiblePhotos = [];
-    years.forEach((months, year) => {
-      const yearSection = element('section', 'gallery-year');
-      yearSection.append(element('h2', 'gallery-year-heading', year));
+    [...years.entries()].forEach(([year, months], yearIndex) => {
+      const yearSection = element('details', 'gallery-year');
+      const yearBatches = [...months.values()].flat();
+      const yearIsOpen = expandedYears.has(year)
+        ? expandedYears.get(year)
+        : yearIndex === 0;
+      expandedYears.set(year, yearIsOpen);
+      yearSection.open = yearIsOpen;
+      yearSection.append(createFoldSummary(
+        'gallery-year-heading',
+        `${year} 年`,
+        getPhotoCount(yearBatches)
+      ));
 
-      months.forEach((monthBatches, yearMonth) => {
-        const monthSection = element('section', 'gallery-month');
-        monthSection.append(element('h3', 'gallery-month-heading', getMonthLabel(yearMonth)));
-        monthBatches.forEach((batch) => appendBatch(monthSection, batch, visiblePhotos));
+      const monthSections = [];
+      [...months.entries()].forEach(([yearMonth, monthBatches], monthIndex) => {
+        const monthSection = element('details', 'gallery-month');
+        const monthIsOpen = expandedMonths.has(yearMonth)
+          ? expandedMonths.get(yearMonth)
+          : yearIndex === 0 && monthIndex === 0;
+        expandedMonths.set(yearMonth, monthIsOpen);
+        monthSection.open = monthIsOpen;
+        monthSection.append(createFoldSummary(
+          'gallery-month-heading',
+          getMonthLabel(yearMonth),
+          getPhotoCount(monthBatches)
+        ));
+
+        let hasRenderedBatches = false;
+        const renderBatches = () => {
+          if (hasRenderedBatches) return;
+          appendDays(monthSection, monthBatches);
+          hasRenderedBatches = true;
+        };
+
+        monthSection.addEventListener('toggle', () => {
+          expandedMonths.set(yearMonth, monthSection.open);
+          if (monthSection.open && yearSection.open) renderBatches();
+        });
+        monthSections.push({ element: monthSection, renderBatches });
         yearSection.append(monthSection);
       });
 
+      const renderExpandedMonths = () => {
+        monthSections.forEach((month) => {
+          if (month.element.open) month.renderBatches();
+        });
+      };
+      yearSection.addEventListener('toggle', () => {
+        expandedYears.set(year, yearSection.open);
+        if (yearSection.open) renderExpandedMonths();
+      });
+      if (yearSection.open) renderExpandedMonths();
       timelineElement.append(yearSection);
     });
-
-    activePhotos = visiblePhotos;
   }
 
   function renderFilters(batches, render) {
@@ -179,7 +277,7 @@
         throw new Error('图片清单格式无效，请检查 gallery-data.json。');
       }
 
-      const batches = data.batches
+      const batches = numberDailyBatches(data.batches
         .filter((batch) => (
           batch
           && typeof batch.createdAt === 'string'
@@ -195,7 +293,7 @@
           ))
         }))
         .filter((batch) => batch.images.length)
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
 
       const render = () => renderGallery(batches);
       renderFilters(batches, render);
