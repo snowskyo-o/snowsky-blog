@@ -15,10 +15,16 @@
   let activePhotos = [];
   let activePhotoIndex = 0;
   let selectedTag = '';
-  const daysPerPage = 3;
+  const initialDayCount = 3;
+  const dayLoadBatchSize = 10;
   const expandedYears = new Map();
   const expandedMonths = new Map();
   const paginationCleanups = new Set();
+  const monthControllers = new Map();
+  let activeMonthController = null;
+  let miniTimeline = null;
+  let miniTimelineLabel = null;
+  let miniTimelineDates = null;
   const descriptionObserver = typeof ResizeObserver === 'function'
     ? new ResizeObserver((entries) => {
       entries.forEach((entry) => updateDescriptionAlignment(entry.target));
@@ -133,7 +139,17 @@
     dialog.showModal();
   }
 
-  function appendBatch(dayElement, batch, showBatchNumber) {
+  function appendBatch(dayElement, batch, showBatchNumber, dayPhotos, photoOffset) {
+    const batchPhotos = batch.images.map((image) => ({ batch, image }));
+    const indexedPhotos = batchPhotos.map((photo, index) => ({
+      photo,
+      dayIndex: photoOffset + index
+    }));
+    const displayedPhotos = dayPhotos.length > 8
+      ? indexedPhotos.filter((item) => item.dayIndex < 8)
+      : indexedPhotos;
+    if (!displayedPhotos.length) return;
+
     const batchElement = element('section', 'gallery-batch');
     const metadata = element('header', 'gallery-batch-metadata');
     const metadataContent = element('div', 'gallery-batch-content');
@@ -167,12 +183,19 @@
     if (metadataContent.childElementCount) metadata.append(metadataContent);
 
     const wall = element('div', 'gallery-wall');
-    const batchPhotos = batch.images.map((image) => ({ batch, image }));
-
-    batchPhotos.forEach((photo, index) => {
-      const button = element('button', 'gallery-photo');
+    displayedPhotos.forEach(({ photo, dayIndex }) => {
+      const isOverflowTile = dayPhotos.length > 8 && dayIndex === 7;
+      const button = element(
+        'button',
+        isOverflowTile ? 'gallery-photo gallery-photo-more' : 'gallery-photo'
+      );
       button.type = 'button';
-      button.setAttribute('aria-label', `查看大图：${photo.image.alt}`);
+      button.setAttribute(
+        'aria-label',
+        isOverflowTile
+          ? `查看当天全部 ${dayPhotos.length} 张图片`
+          : `查看大图：${photo.image.alt}`
+      );
 
       const image = element('img');
       image.src = photo.image.src;
@@ -180,7 +203,10 @@
       image.loading = 'lazy';
       image.decoding = 'async';
       button.append(image);
-      button.addEventListener('click', () => openLightbox(batchPhotos, index));
+      if (isOverflowTile) {
+        button.append(element('span', 'gallery-photo-more-label', `+${dayPhotos.length - 8} 张`));
+      }
+      button.addEventListener('click', () => openLightbox(dayPhotos, dayIndex));
       wall.append(button);
     });
 
@@ -190,14 +216,23 @@
 
   function appendDay(container, day, dayBatches) {
     const dayElement = element('section', 'gallery-day');
+    dayElement.id = `gallery-day-${day}`;
     const heading = element('time', 'gallery-day-heading', getDateLabel(day));
     heading.dateTime = day;
     dayElement.append(heading);
-    dayBatches.forEach((batch) => appendBatch(dayElement, batch, batch.dayBatchCount > 1));
+    const dayPhotos = dayBatches.flatMap((batch) => (
+      batch.images.map((image) => ({ batch, image }))
+    ));
+    let photoOffset = 0;
+    dayBatches.forEach((batch) => {
+      appendBatch(dayElement, batch, batch.dayBatchCount > 1, dayPhotos, photoOffset);
+      photoOffset += batch.images.length;
+    });
     container.append(dayElement);
+    return dayElement;
   }
 
-  function appendDays(monthElement, batches) {
+  function appendDays(monthElement, batches, yearMonth) {
     const days = new Map();
     batches.forEach((batch) => {
       const day = batch.createdAt.slice(0, 10);
@@ -207,56 +242,196 @@
 
     const entries = [...days.entries()];
     const daysContainer = element('div', 'gallery-days');
-    const loadMoreButton = element('button', 'gallery-load-more', '↓ 查看更早日期');
-    loadMoreButton.type = 'button';
     let nextDayIndex = 0;
-    let isAppending = false;
-    let scrollFrame = 0;
+    let loadObserver = null;
 
     const cleanup = () => {
-      window.removeEventListener('scroll', onScroll);
+      loadObserver?.disconnect();
       paginationCleanups.delete(cleanup);
     };
 
-    const appendNextDays = () => {
-      if (isAppending || nextDayIndex >= entries.length) return;
-      isAppending = true;
-      entries.slice(nextDayIndex, nextDayIndex + daysPerPage).forEach(([day, dayBatches]) => {
+    const observeLoadTrigger = () => {
+      loadObserver?.disconnect();
+      if (nextDayIndex >= entries.length) {
+        cleanup();
+        return;
+      }
+      if (typeof IntersectionObserver !== 'function') {
+        appendNextDays(entries.length - nextDayIndex);
+        return;
+      }
+
+      const renderedDays = daysContainer.querySelectorAll('.gallery-day');
+      const trigger = renderedDays[Math.max(0, renderedDays.length - 2)];
+      if (!trigger) return;
+      loadObserver = new IntersectionObserver((observedEntries) => {
+        if (!monthElement.open || !observedEntries.some((entry) => entry.isIntersecting)) return;
+        loadObserver.disconnect();
+        appendNextDays(dayLoadBatchSize);
+      }, { rootMargin: '0px 0px 320px 0px' });
+      loadObserver.observe(trigger);
+    };
+
+    const appendNextDays = (count) => {
+      if (nextDayIndex >= entries.length) return;
+      entries.slice(nextDayIndex, nextDayIndex + count).forEach(([day, dayBatches]) => {
         appendDay(daysContainer, day, dayBatches);
       });
-      nextDayIndex += daysPerPage;
-
-      if (nextDayIndex >= entries.length) {
-        loadMoreButton.remove();
-        cleanup();
-      }
-      setTimeout(() => {
-        isAppending = false;
-      }, 250);
-    };
-
-    const onScroll = () => {
-      if (scrollFrame || !monthElement.open || !loadMoreButton.isConnected) return;
-      scrollFrame = requestAnimationFrame(() => {
-        scrollFrame = 0;
-        if (loadMoreButton.getBoundingClientRect().top <= window.innerHeight + 320) {
-          appendNextDays();
-        }
+      nextDayIndex = Math.min(nextDayIndex + count, entries.length);
+      requestAnimationFrame(() => {
+        observeLoadTrigger();
+        updateMiniTimelineFromScroll();
       });
     };
 
-    loadMoreButton.addEventListener('click', appendNextDays);
-    monthElement.append(daysContainer, loadMoreButton);
-    appendNextDays();
-    if (entries.length > daysPerPage) {
-      paginationCleanups.add(cleanup);
-      window.addEventListener('scroll', onScroll, { passive: true });
+    const controller = {
+      yearMonth,
+      monthElement,
+      entries,
+      daysContainer,
+      ensureDay(day) {
+        const dayIndex = entries.findIndex(([entryDay]) => entryDay === day);
+        if (dayIndex < 0) return null;
+        while (nextDayIndex <= dayIndex) {
+          appendNextDays(Math.max(dayLoadBatchSize, dayIndex - nextDayIndex + 1));
+        }
+        return document.getElementById(`gallery-day-${day}`);
+      },
+      cleanup
+    };
+
+    monthControllers.set(yearMonth, controller);
+    paginationCleanups.add(cleanup);
+    monthElement.append(daysContainer);
+    appendNextDays(initialDayCount);
+    return controller;
+  }
+
+  function getMajorDates(entries, maximum = 7) {
+    if (entries.length <= maximum) return entries.map(([day]) => day);
+    const indices = new Set();
+    for (let index = 0; index < maximum; index += 1) {
+      indices.add(Math.round(index * (entries.length - 1) / (maximum - 1)));
     }
+    return [...indices].sort((a, b) => a - b).map((index) => entries[index][0]);
+  }
+
+  function ensureMiniTimeline() {
+    if (miniTimeline) return;
+    miniTimeline = element('nav', 'gallery-mini-timeline');
+    miniTimeline.setAttribute('aria-label', '当前月份日期导航');
+    miniTimeline.hidden = true;
+
+    const topButton = element('button', 'gallery-mini-top');
+    topButton.type = 'button';
+    topButton.append(element('span', 'gallery-mini-arrow', '↑'));
+    miniTimelineLabel = element('span', 'gallery-mini-label');
+    topButton.append(miniTimelineLabel);
+    topButton.addEventListener('click', () => {
+      activeMonthController?.monthElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    miniTimelineDates = element('div', 'gallery-mini-dates');
+    const collapseButton = element('button', 'gallery-mini-collapse', '收起本月');
+    collapseButton.type = 'button';
+    collapseButton.addEventListener('click', () => {
+      if (!activeMonthController) return;
+      activeMonthController.monthElement.open = false;
+      activeMonthController.monthElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      requestAnimationFrame(updateMiniTimelineFromScroll);
+    });
+
+    miniTimeline.append(topButton, miniTimelineDates, collapseButton);
+    root.append(miniTimeline);
+    window.addEventListener('scroll', scheduleMiniTimelineUpdate, { passive: true });
+    window.addEventListener('resize', scheduleMiniTimelineUpdate, { passive: true });
+  }
+
+  let miniTimelineFrame = 0;
+  function scheduleMiniTimelineUpdate() {
+    if (miniTimelineFrame) return;
+    miniTimelineFrame = requestAnimationFrame(() => {
+      miniTimelineFrame = 0;
+      updateMiniTimelineFromScroll();
+    });
+  }
+
+  function showMiniTimelineFor(controller) {
+    ensureMiniTimeline();
+    if (activeMonthController === controller && miniTimelineDates.childElementCount) return;
+    activeMonthController = controller;
+    const [year, month] = controller.yearMonth.split('-');
+    miniTimelineLabel.textContent = `${year} · ${Number(month)} 月`;
+    miniTimelineDates.replaceChildren();
+
+    getMajorDates(controller.entries).forEach((day) => {
+      const button = element('button', 'gallery-mini-date', day.slice(5).replace('-', '.'));
+      button.type = 'button';
+      button.dataset.day = day;
+      button.addEventListener('click', () => {
+        controller.monthElement.open = true;
+        const dayElement = controller.ensureDay(day);
+        requestAnimationFrame(() => {
+          dayElement?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      });
+      miniTimelineDates.append(button);
+    });
+    miniTimeline.hidden = false;
+  }
+
+  function updateMiniTimelineFromScroll() {
+    ensureMiniTimeline();
+    const controllers = [...monthControllers.values()].filter((controller) => (
+      controller.monthElement.open && controller.monthElement.isConnected
+    ));
+    if (!controllers.length || window.innerWidth < 1200) {
+      miniTimeline.hidden = true;
+      activeMonthController = null;
+      return;
+    }
+
+    const anchor = Math.min(180, window.innerHeight * 0.3);
+    let controller = controllers.find((candidate) => {
+      const rect = candidate.monthElement.getBoundingClientRect();
+      return rect.top <= anchor && rect.bottom > anchor;
+    });
+    if (!controller) {
+      controller = controllers
+        .filter((candidate) => candidate.monthElement.getBoundingClientRect().bottom > anchor)
+        .sort((a, b) => (
+          Math.abs(a.monthElement.getBoundingClientRect().top - anchor)
+          - Math.abs(b.monthElement.getBoundingClientRect().top - anchor)
+        ))[0];
+    }
+    if (!controller) {
+      miniTimeline.hidden = true;
+      activeMonthController = null;
+      return;
+    }
+
+    showMiniTimelineFor(controller);
+    const renderedDays = [...controller.daysContainer.querySelectorAll('.gallery-day')];
+    let activeDay = renderedDays[0]?.querySelector('.gallery-day-heading')?.dateTime || '';
+    renderedDays.forEach((dayElement) => {
+      if (dayElement.getBoundingClientRect().top <= anchor) {
+        activeDay = dayElement.querySelector('.gallery-day-heading')?.dateTime || activeDay;
+      }
+    });
+    miniTimelineDates.querySelectorAll('.gallery-mini-date').forEach((button) => {
+      const isActive = button.dataset.day === activeDay;
+      button.classList.toggle('is-active', isActive);
+      if (isActive) button.setAttribute('aria-current', 'date');
+      else button.removeAttribute('aria-current');
+    });
   }
 
   function renderGallery(batches) {
     paginationCleanups.forEach((cleanup) => cleanup());
     descriptionObserver?.disconnect();
+    monthControllers.clear();
+    activeMonthController = null;
+    if (miniTimeline) miniTimeline.hidden = true;
     const visibleBatches = batches.filter((batch) => (
       !selectedTag || batch.tags.includes(selectedTag)
     ));
@@ -312,13 +487,14 @@
         let hasRenderedBatches = false;
         const renderBatches = () => {
           if (hasRenderedBatches) return;
-          appendDays(monthSection, monthBatches);
+          appendDays(monthSection, monthBatches, yearMonth);
           hasRenderedBatches = true;
         };
 
         monthSection.addEventListener('toggle', () => {
           expandedMonths.set(yearMonth, monthSection.open);
           if (monthSection.open && yearSection.open) renderBatches();
+          requestAnimationFrame(updateMiniTimelineFromScroll);
         });
         monthSections.push({ element: monthSection, renderBatches });
         yearSection.append(monthSection);
@@ -332,10 +508,12 @@
       yearSection.addEventListener('toggle', () => {
         expandedYears.set(year, yearSection.open);
         if (yearSection.open) renderExpandedMonths();
+        requestAnimationFrame(updateMiniTimelineFromScroll);
       });
       if (yearSection.open) renderExpandedMonths();
       timelineElement.append(yearSection);
     });
+    requestAnimationFrame(updateMiniTimelineFromScroll);
   }
 
   function renderFilters(batches, render) {

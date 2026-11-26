@@ -332,6 +332,9 @@ html:not([data-theme="dark"]) #nav #menus a {
 
 .gallery-day {
   margin: 0 0 2.5rem;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 52rem;
+  scroll-margin-top: 5rem;
 }
 
 .gallery-day-heading {
@@ -424,27 +427,6 @@ html:not([data-theme="dark"]) #nav #menus a {
   box-shadow: 0 3px 9px color-mix(in srgb, var(--gallery-tag-color, #718fb2) 20%, transparent);
 }
 
-.gallery-load-more {
-  display: block;
-  width: 100%;
-  margin: 0.5rem 0 2rem;
-  padding: 0.65rem;
-  border: 0;
-  background: transparent;
-  color: var(--font-color);
-  cursor: pointer;
-  font-size: 0.8rem;
-  letter-spacing: 0.04em;
-  opacity: 0.55;
-  transition: color 0.2s ease, opacity 0.2s ease;
-}
-
-.gallery-load-more:hover,
-.gallery-load-more:focus-visible {
-  color: #6fadd8;
-  opacity: 1;
-}
-
 html[data-theme="dark"] .gallery-batch-index {
   color: #a8b7c8;
 }
@@ -494,10 +476,140 @@ html[data-theme="dark"] .gallery-batch-index {
   box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
 }
 
+.gallery-photo-more {
+  position: relative;
+}
+
+.gallery-photo-more img {
+  filter: brightness(0.5) saturate(0.8);
+}
+
+.gallery-photo-more-label {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-family: "Snowsky Chinese", sans-serif;
+  font-size: 1rem;
+  line-height: 1;
+  text-shadow: 0 2px 8px rgba(15, 23, 42, 0.65);
+}
+
+.gallery-mini-timeline {
+  position: fixed;
+  top: 50%;
+  left: max(1rem, calc(50vw - 39rem));
+  z-index: 80;
+  display: flex;
+  width: 6.7rem;
+  padding: 0.7rem 0.55rem;
+  transform: translateY(-50%);
+  flex-direction: column;
+  gap: 0.2rem;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 0.75rem;
+  background: rgba(255, 255, 255, 0.66);
+  -webkit-backdrop-filter: blur(12px) saturate(125%);
+  backdrop-filter: blur(12px) saturate(125%);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+}
+
+.gallery-mini-timeline[hidden] {
+  display: none;
+}
+
+.gallery-mini-timeline button {
+  border: 0;
+  background: transparent;
+  color: #526276;
+  cursor: pointer;
+  font-family: "Snowsky Chinese", sans-serif;
+}
+
+.gallery-mini-top {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.2rem 0.55rem;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.22) !important;
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+.gallery-mini-arrow {
+  font-family: "Snowsky Mono", monospace;
+}
+
+.gallery-mini-dates {
+  display: flex;
+  padding: 0.2rem 0;
+  flex-direction: column;
+  gap: 0.08rem;
+}
+
+.gallery-mini-date {
+  position: relative;
+  padding: 0.24rem 0.25rem 0.24rem 1.1rem;
+  text-align: left;
+  font-family: "Snowsky Mono", monospace !important;
+  font-size: 0.68rem;
+  opacity: 0.62;
+}
+
+.gallery-mini-date::before {
+  position: absolute;
+  top: 50%;
+  left: 0.35rem;
+  width: 0.3rem;
+  height: 0.3rem;
+  transform: translateY(-50%);
+  border-radius: 50%;
+  background: currentColor;
+  content: "";
+}
+
+.gallery-mini-date:hover,
+.gallery-mini-date.is-active {
+  color: #5f9fcd;
+  opacity: 1;
+}
+
+.gallery-mini-collapse {
+  padding: 0.5rem 0.2rem 0.2rem;
+  border-top: 1px solid rgba(148, 163, 184, 0.22) !important;
+  font-size: 0.68rem;
+  opacity: 0.62;
+}
+
+.gallery-mini-collapse:hover,
+.gallery-mini-top:hover {
+  color: #5f9fcd;
+  opacity: 1;
+}
+
+html[data-theme="dark"] .gallery-mini-timeline {
+  border-color: rgba(148, 163, 184, 0.2);
+  background: rgba(20, 27, 38, 0.76);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.24);
+}
+
+html[data-theme="dark"] .gallery-mini-timeline button {
+  color: #b2c0d0;
+}
+
+html[data-theme="dark"] .gallery-mini-date:hover,
+html[data-theme="dark"] .gallery-mini-date.is-active,
+html[data-theme="dark"] .gallery-mini-collapse:hover,
+html[data-theme="dark"] .gallery-mini-top:hover {
+  color: #8bc9f4;
+}
+
 .gallery-photo:focus-visible,
 .gallery-filter:focus-visible,
 .gallery-year-heading:focus-visible,
 .gallery-month-heading:focus-visible,
+.gallery-mini-timeline button:focus-visible,
 .gallery-lightbox button:focus-visible {
   outline: 3px solid #7c93ad;
   outline-offset: 3px;
@@ -632,10 +744,18 @@ html[data-theme="dark"] .gallery-batch-index {
   }
 }
 
+@media (max-width: 1199px) {
+  .gallery-mini-timeline {
+    display: none !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .gallery-filter,
   .gallery-year-heading::before,
   .gallery-month-heading::before,
+  .gallery-day-heading,
+  .gallery-batch-index,
   .gallery-photo {
     transition: none;
   }
