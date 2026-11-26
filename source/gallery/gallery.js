@@ -7,9 +7,7 @@
   const statusElement = document.getElementById('gallery-status');
   const dialog = document.getElementById('gallery-lightbox');
   const lightboxImage = document.getElementById('gallery-lightbox-image');
-  const lightboxDescription = document.getElementById('gallery-lightbox-description');
-  const lightboxDate = document.getElementById('gallery-lightbox-date');
-  const lightboxTags = document.getElementById('gallery-lightbox-tags');
+  const lightboxCounter = document.getElementById('gallery-lightbox-counter');
   const previousButton = document.getElementById('gallery-previous');
   const nextButton = document.getElementById('gallery-next');
   let activePhotos = [];
@@ -21,10 +19,13 @@
   const expandedMonths = new Map();
   const paginationCleanups = new Set();
   const monthControllers = new Map();
+  const timelinePreferenceKey = 'gallery-timeline-enabled';
+  let timelineEnabled = localStorage.getItem(timelinePreferenceKey) !== 'false';
   let activeMonthController = null;
   let miniTimeline = null;
   let miniTimelineLabel = null;
   let miniTimelineDates = null;
+  let timelineToggle = null;
   const descriptionObserver = typeof ResizeObserver === 'function'
     ? new ResizeObserver((entries) => {
       entries.forEach((entry) => updateDescriptionAlignment(entry.target));
@@ -57,13 +58,6 @@
 
   function getDateLabel(date) {
     return date.slice(0, 10).replace(/-/g, '.');
-  }
-
-  function getBatchLabel(batch) {
-    const date = getDateLabel(batch.createdAt);
-    return batch.dayBatchCount > 1
-      ? `${date} · 批次 ${batch.dayBatchNumber}`
-      : date;
   }
 
   function numberDailyBatches(batches) {
@@ -118,18 +112,25 @@
     const photo = activePhotos[activePhotoIndex];
     if (!photo) return;
 
+    lightboxImage.classList.add('is-loading');
+    lightboxImage.onload = () => lightboxImage.classList.remove('is-loading');
+    lightboxImage.onerror = () => lightboxImage.classList.remove('is-loading');
     lightboxImage.src = photo.image.src;
     lightboxImage.alt = photo.image.alt;
-    lightboxDescription.textContent = photo.batch.description || photo.image.alt;
-    lightboxDate.textContent = getBatchLabel(photo.batch);
-    lightboxTags.replaceChildren();
-
-    photo.batch.tags.forEach((tag) => {
-      lightboxTags.append(createTag(tag, 'gallery-tag'));
-    });
+    if (lightboxImage.complete) lightboxImage.classList.remove('is-loading');
+    lightboxCounter.textContent = `${activePhotoIndex + 1} / ${activePhotos.length}`;
 
     previousButton.disabled = activePhotos.length < 2;
     nextButton.disabled = activePhotos.length < 2;
+
+    if (activePhotos.length > 1) {
+      const previousIndex = (activePhotoIndex - 1 + activePhotos.length) % activePhotos.length;
+      const nextIndex = (activePhotoIndex + 1) % activePhotos.length;
+      [previousIndex, nextIndex].forEach((index) => {
+        const preload = new Image();
+        preload.src = activePhotos[index].image.src;
+      });
+    }
   }
 
   function openLightbox(photos, index) {
@@ -137,6 +138,8 @@
     activePhotoIndex = index;
     updateLightbox();
     dialog.showModal();
+    document.documentElement.classList.add('gallery-lightbox-open');
+    dialog.querySelector('.gallery-lightbox-stage')?.focus({ preventScroll: true });
   }
 
   function appendBatch(dayElement, batch, showBatchNumber, dayPhotos, photoOffset) {
@@ -316,6 +319,42 @@
     return [...indices].sort((a, b) => a - b).map((index) => entries[index][0]);
   }
 
+  function updateTimelineToggle() {
+    if (!timelineToggle) return;
+    timelineToggle.classList.toggle('is-disabled', !timelineEnabled);
+    timelineToggle.setAttribute('aria-pressed', String(timelineEnabled));
+    timelineToggle.setAttribute('aria-label', timelineEnabled ? '隐藏图片集时间轴' : '显示图片集时间轴');
+    timelineToggle.title = timelineEnabled ? '隐藏图片集时间轴' : '显示图片集时间轴';
+  }
+
+  function setTimelineEnabled(enabled) {
+    timelineEnabled = enabled;
+    localStorage.setItem(timelinePreferenceKey, String(enabled));
+    updateTimelineToggle();
+    if (!enabled) {
+      if (miniTimeline) miniTimeline.hidden = true;
+      activeMonthController = null;
+      return;
+    }
+    requestAnimationFrame(updateMiniTimelineFromScroll);
+  }
+
+  function ensureTimelineToggle() {
+    if (timelineToggle) return;
+    const settings = document.getElementById('rightside-config-hide');
+    if (!settings) return;
+
+    timelineToggle = element('button', 'gallery-timeline-toggle');
+    timelineToggle.id = 'gallery-timeline-toggle';
+    timelineToggle.type = 'button';
+    timelineToggle.append(element('span', 'gallery-timeline-toggle-icon'));
+    timelineToggle.addEventListener('click', () => setTimelineEnabled(!timelineEnabled));
+
+    const themeToggle = document.getElementById('darkmode');
+    settings.insertBefore(timelineToggle, themeToggle || null);
+    updateTimelineToggle();
+  }
+
   function ensureMiniTimeline() {
     if (miniTimeline) return;
     miniTimeline = element('nav', 'gallery-mini-timeline');
@@ -357,6 +396,7 @@
   }
 
   function showMiniTimelineFor(controller) {
+    if (!timelineEnabled) return;
     ensureMiniTimeline();
     if (activeMonthController === controller && miniTimelineDates.childElementCount) return;
     activeMonthController = controller;
@@ -381,6 +421,11 @@
   }
 
   function updateMiniTimelineFromScroll() {
+    if (!timelineEnabled) {
+      if (miniTimeline) miniTimeline.hidden = true;
+      activeMonthController = null;
+      return;
+    }
     ensureMiniTimeline();
     const controllers = [...monthControllers.values()].filter((controller) => (
       controller.monthElement.open && controller.monthElement.isConnected
@@ -418,8 +463,15 @@
         activeDay = dayElement.querySelector('.gallery-day-heading')?.dateTime || activeDay;
       }
     });
-    miniTimelineDates.querySelectorAll('.gallery-mini-date').forEach((button) => {
-      const isActive = button.dataset.day === activeDay;
+    const dateButtons = [...miniTimelineDates.querySelectorAll('.gallery-mini-date')];
+    const activeTimestamp = Date.parse(activeDay);
+    const nearestButton = dateButtons.reduce((nearest, button) => {
+      if (!nearest || Math.abs(Date.parse(button.dataset.day) - activeTimestamp)
+        < Math.abs(Date.parse(nearest.dataset.day) - activeTimestamp)) return button;
+      return nearest;
+    }, null);
+    dateButtons.forEach((button) => {
+      const isActive = button === nearestButton;
       button.classList.toggle('is-active', isActive);
       if (isActive) button.setAttribute('aria-current', 'date');
       else button.removeAttribute('aria-current');
@@ -576,6 +628,9 @@
   }
 
   document.getElementById('gallery-close').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('close', () => {
+    document.documentElement.classList.remove('gallery-lightbox-open');
+  });
   previousButton.addEventListener('click', () => {
     if (activePhotos.length < 2) return;
     activePhotoIndex = (activePhotoIndex - 1 + activePhotos.length) % activePhotos.length;
@@ -587,7 +642,9 @@
     updateLightbox();
   });
   dialog.addEventListener('click', (event) => {
-    if (event.target === dialog) dialog.close();
+    if (event.target === dialog || event.target.classList.contains('gallery-lightbox-stage')) {
+      dialog.close();
+    }
   });
   dialog.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
@@ -599,5 +656,6 @@
     if (event.key === 'ArrowRight' && activePhotos.length > 1) nextButton.click();
   });
 
+  ensureTimelineToggle();
   loadGallery();
 })();

@@ -13,16 +13,12 @@ comments: false
 
 <dialog class="gallery-lightbox" id="gallery-lightbox" aria-label="图片预览">
   <button class="gallery-lightbox-close" id="gallery-close" type="button" aria-label="关闭图片预览">×</button>
-  <div class="gallery-lightbox-stage">
+  <div class="gallery-lightbox-stage" tabindex="-1">
     <button class="gallery-lightbox-nav" id="gallery-previous" type="button" aria-label="上一张">‹</button>
     <img id="gallery-lightbox-image" alt="">
     <button class="gallery-lightbox-nav" id="gallery-next" type="button" aria-label="下一张">›</button>
   </div>
-  <div class="gallery-lightbox-caption">
-    <p id="gallery-lightbox-description"></p>
-    <time id="gallery-lightbox-date"></time>
-    <div class="gallery-lightbox-tags" id="gallery-lightbox-tags"></div>
-  </div>
+  <div class="gallery-lightbox-counter" id="gallery-lightbox-counter" aria-live="polite"></div>
 </dialog>
 
 <script src="./gallery.js" defer></script>
