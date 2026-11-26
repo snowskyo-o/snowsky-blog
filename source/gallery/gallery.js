@@ -15,14 +15,29 @@
   let activePhotos = [];
   let activePhotoIndex = 0;
   let selectedTag = '';
+  const daysPerPage = 3;
   const expandedYears = new Map();
   const expandedMonths = new Map();
+  const paginationCleanups = new Set();
+  const descriptionObserver = typeof ResizeObserver === 'function'
+    ? new ResizeObserver((entries) => {
+      entries.forEach((entry) => updateDescriptionAlignment(entry.target));
+    })
+    : null;
 
   function element(tagName, className, text) {
     const node = document.createElement(tagName);
     if (className) node.className = className;
     if (text !== undefined) node.textContent = text;
     return node;
+  }
+
+  function updateDescriptionAlignment(description) {
+    description.classList.remove('is-short');
+    const lineHeight = Number.parseFloat(getComputedStyle(description).lineHeight);
+    if (Number.isFinite(lineHeight) && description.getBoundingClientRect().height <= lineHeight * 1.25) {
+      description.classList.add('is-short');
+    }
   }
 
   function getYearMonth(date) {
@@ -135,7 +150,13 @@
     }
 
     if (batch.description) {
-      metadataContent.append(element('p', 'gallery-batch-description', batch.description));
+      const description = element('p', 'gallery-batch-description', batch.description);
+      metadataContent.append(description);
+      if (descriptionObserver) {
+        descriptionObserver.observe(description);
+      } else {
+        requestAnimationFrame(() => updateDescriptionAlignment(description));
+      }
     }
 
     if (batch.tags.length) {
@@ -167,6 +188,15 @@
     dayElement.append(batchElement);
   }
 
+  function appendDay(container, day, dayBatches) {
+    const dayElement = element('section', 'gallery-day');
+    const heading = element('time', 'gallery-day-heading', getDateLabel(day));
+    heading.dateTime = day;
+    dayElement.append(heading);
+    dayBatches.forEach((batch) => appendBatch(dayElement, batch, batch.dayBatchCount > 1));
+    container.append(dayElement);
+  }
+
   function appendDays(monthElement, batches) {
     const days = new Map();
     batches.forEach((batch) => {
@@ -175,17 +205,58 @@
       days.get(day).push(batch);
     });
 
-    days.forEach((dayBatches, day) => {
-      const dayElement = element('section', 'gallery-day');
-      const heading = element('time', 'gallery-day-heading', getDateLabel(day));
-      heading.dateTime = day;
-      dayElement.append(heading);
-      dayBatches.forEach((batch) => appendBatch(dayElement, batch, batch.dayBatchCount > 1));
-      monthElement.append(dayElement);
-    });
+    const entries = [...days.entries()];
+    const daysContainer = element('div', 'gallery-days');
+    const loadMoreButton = element('button', 'gallery-load-more', '↓ 查看更早日期');
+    loadMoreButton.type = 'button';
+    let nextDayIndex = 0;
+    let isAppending = false;
+    let scrollFrame = 0;
+
+    const cleanup = () => {
+      window.removeEventListener('scroll', onScroll);
+      paginationCleanups.delete(cleanup);
+    };
+
+    const appendNextDays = () => {
+      if (isAppending || nextDayIndex >= entries.length) return;
+      isAppending = true;
+      entries.slice(nextDayIndex, nextDayIndex + daysPerPage).forEach(([day, dayBatches]) => {
+        appendDay(daysContainer, day, dayBatches);
+      });
+      nextDayIndex += daysPerPage;
+
+      if (nextDayIndex >= entries.length) {
+        loadMoreButton.remove();
+        cleanup();
+      }
+      setTimeout(() => {
+        isAppending = false;
+      }, 250);
+    };
+
+    const onScroll = () => {
+      if (scrollFrame || !monthElement.open || !loadMoreButton.isConnected) return;
+      scrollFrame = requestAnimationFrame(() => {
+        scrollFrame = 0;
+        if (loadMoreButton.getBoundingClientRect().top <= window.innerHeight + 320) {
+          appendNextDays();
+        }
+      });
+    };
+
+    loadMoreButton.addEventListener('click', appendNextDays);
+    monthElement.append(daysContainer, loadMoreButton);
+    appendNextDays();
+    if (entries.length > daysPerPage) {
+      paginationCleanups.add(cleanup);
+      window.addEventListener('scroll', onScroll, { passive: true });
+    }
   }
 
   function renderGallery(batches) {
+    paginationCleanups.forEach((cleanup) => cleanup());
+    descriptionObserver?.disconnect();
     const visibleBatches = batches.filter((batch) => (
       !selectedTag || batch.tags.includes(selectedTag)
     ));
