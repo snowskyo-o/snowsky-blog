@@ -69,6 +69,10 @@
     return batches.reduce((total, batch) => total + batch.images.length, 0);
   }
 
+  function getBatchNumberLabel(number) {
+    return String(number).padStart(2, '0');
+  }
+
   function createFoldSummary(className, label, count) {
     const summary = element('summary', className);
     summary.append(
@@ -79,7 +83,14 @@
   }
 
   function createTag(label, className) {
-    return element('span', className || 'gallery-tag', label);
+    const tag = element('span', className || 'gallery-tag', label);
+    if (!className || className === 'gallery-tag') {
+      const palette = ['#d47c8c', '#718fb2', '#70a08a', '#b58a5d', '#8d7ab8', '#c27658'];
+      let hash = 0;
+      for (const character of label) hash = ((hash * 31) + character.codePointAt(0)) >>> 0;
+      tag.style.setProperty('--gallery-tag-color', palette[hash % palette.length]);
+    }
+    return tag;
   }
 
   function updateLightbox() {
@@ -110,19 +121,29 @@
   function appendBatch(dayElement, batch, showBatchNumber) {
     const batchElement = element('section', 'gallery-batch');
     const metadata = element('header', 'gallery-batch-metadata');
+    const metadataContent = element('div', 'gallery-batch-content');
     if (showBatchNumber) {
-      metadata.append(element('span', 'gallery-batch-index', `批次 ${batch.dayBatchNumber}`));
+      const batchIndex = element(
+        'span',
+        'gallery-batch-index',
+        getBatchNumberLabel(batch.dayBatchNumber)
+      );
+      batchIndex.setAttribute('aria-label', `批次 ${batch.dayBatchNumber}`);
+      batchIndex.title = `批次 ${batch.dayBatchNumber}`;
+      metadata.append(batchIndex);
+      metadata.classList.add('has-batch-index');
     }
 
     if (batch.description) {
-      metadata.append(element('p', 'gallery-batch-description', batch.description));
+      metadataContent.append(element('p', 'gallery-batch-description', batch.description));
     }
 
     if (batch.tags.length) {
       const tags = element('div', 'gallery-batch-tags');
       batch.tags.forEach((tag) => tags.append(createTag(tag)));
-      metadata.append(tags);
+      metadataContent.append(tags);
     }
+    if (metadataContent.childElementCount) metadata.append(metadataContent);
 
     const wall = element('div', 'gallery-wall');
     const batchPhotos = batch.images.map((image) => ({ batch, image }));
