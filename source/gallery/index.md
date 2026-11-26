@@ -7,12 +7,6 @@ comments: false
 ---
 
 <div class="gallery-page" id="gallery-page">
-  <header class="gallery-intro">
-    <p class="gallery-eyebrow">SNOWSKY'S VISUAL JOURNAL</p>
-    <h1>图片集</h1>
-    <p>项目作品、制作过程与灵感片段。</p>
-    <p class="gallery-count" id="gallery-count" aria-live="polite">正在读取图片集…</p>
-  </header>
   <nav class="gallery-filters" id="gallery-filters" aria-label="按标签筛选"></nav>
   <div class="gallery-timeline" id="gallery-timeline"></div>
   <p class="gallery-status" id="gallery-status" role="status"></p>

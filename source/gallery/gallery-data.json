@@ -1,4 +1,37 @@
 {
   "version": 1,
-  "batches": []
+  "batches": [
+    {
+      "id": "20261126-105523",
+      "createdAt": "2026-11-26T10:55:23+08:00",
+      "description": "",
+      "tags": [],
+      "images": [
+        {
+          "src": "../img/gallery/2026/11/20261126-105523/landscape-16x9.jpg",
+          "alt": "landscape 16x9"
+        },
+        {
+          "src": "../img/gallery/2026/11/20261126-105523/landscape-4x3.jpg",
+          "alt": "landscape 4x3"
+        },
+        {
+          "src": "../img/gallery/2026/11/20261126-105523/panorama-2x1.jpg",
+          "alt": "panorama 2x1"
+        },
+        {
+          "src": "../img/gallery/2026/11/20261126-105523/portrait-3x4.jpg",
+          "alt": "portrait 3x4"
+        },
+        {
+          "src": "../img/gallery/2026/11/20261126-105523/portrait-9x16.jpg",
+          "alt": "portrait 9x16"
+        },
+        {
+          "src": "../img/gallery/2026/11/20261126-105523/square-1x1.jpg",
+          "alt": "square 1x1"
+        }
+      ]
+    }
+  ]
 }

@@ -2,7 +2,6 @@
   const root = document.getElementById('gallery-page');
   if (!root) return;
 
-  const countElement = document.getElementById('gallery-count');
   const filtersElement = document.getElementById('gallery-filters');
   const timelineElement = document.getElementById('gallery-timeline');
   const statusElement = document.getElementById('gallery-status');
@@ -30,7 +29,7 @@
 
   function getMonthLabel(yearMonth) {
     const parts = yearMonth.split('-');
-    return `${parts[0]} 年 ${Number(parts[1])} 月`;
+    return `${Number(parts[1])} 月`;
   }
 
   function getDateLabel(date) {
@@ -110,15 +109,13 @@
     const visibleBatches = batches.filter((batch) => (
       !selectedTag || batch.tags.includes(selectedTag)
     ));
-    const photoCount = visibleBatches.reduce((total, batch) => total + batch.images.length, 0);
-    countElement.textContent = `${photoCount} 张图片 · ${visibleBatches.length} 批记录`;
     timelineElement.replaceChildren();
 
     if (!visibleBatches.length) {
       timelineElement.append(element(
         'p',
         'gallery-empty',
-        selectedTag ? '这个标签下暂时没有图片。' : '还没有图片。导入一批图片后，它们会按年月显示在这里。'
+        selectedTag ? '这个标签下暂时没有图片。' : '还没有图片。导入图片后，它们会按年月显示在这里。'
       ));
       return;
     }
@@ -225,6 +222,11 @@
     if (event.target === dialog) dialog.close();
   });
   dialog.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      dialog.close();
+      return;
+    }
     if (event.key === 'ArrowLeft' && activePhotos.length > 1) previousButton.click();
     if (event.key === 'ArrowRight' && activePhotos.length > 1) nextButton.click();
   });

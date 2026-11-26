@@ -233,37 +233,6 @@ html:not([data-theme="dark"]) #nav #menus a {
   color: var(--font-color);
 }
 
-#page:has(#gallery-page) > .page-title {
-  display: none;
-}
-
-.gallery-intro {
-  margin: 0 0 2rem;
-  text-align: center;
-}
-
-.gallery-eyebrow {
-  margin: 0 0 0.5rem;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  opacity: 0.62;
-}
-
-.gallery-intro h1 {
-  margin: 0;
-  font-size: clamp(2rem, 5vw, 3.2rem);
-}
-
-.gallery-intro > p:not(.gallery-eyebrow) {
-  margin: 0.65rem 0 0;
-  opacity: 0.78;
-}
-
-.gallery-count {
-  font-size: 0.9rem;
-}
-
 .gallery-filters,
 .gallery-batch-tags,
 .gallery-lightbox-tags {
@@ -274,7 +243,7 @@ html:not([data-theme="dark"]) #nav #menus a {
 
 .gallery-filters {
   justify-content: center;
-  margin: 0 auto 2.5rem;
+  margin: 0 auto 2rem;
 }
 
 .gallery-filter {
@@ -362,6 +331,8 @@ html:not([data-theme="dark"]) #nav #menus a {
   width: 100%;
   margin: 0 0 1rem;
   padding: 0;
+  font-size: 0;
+  line-height: 0;
   overflow: hidden;
   break-inside: avoid;
   border: 1px solid rgba(148, 163, 184, 0.18);
@@ -388,6 +359,7 @@ html:not([data-theme="dark"]) #nav #menus a {
   display: block;
   width: 100%;
   height: auto;
+  margin: 0;
 }
 
 .gallery-empty,
