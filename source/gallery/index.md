@@ -2,7 +2,6 @@
 title: 图片集
 date: 2026-11-24
 aside: false
-top_img: false
 comments: false
 ---
 
