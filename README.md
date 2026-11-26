@@ -209,3 +209,21 @@ default_post_cover: /img/backgrounds/秒速5厘米.jpg
 - `web_background: false` 表示不启用固定背景；将其设置为 `/img/backgrounds/文件名.jpg` 可启用 `source/img/backgrounds/` 中的图片。
 - 每篇文章的封面放在 `source/img/posts/`，并在文章 Front Matter 中使用 `/img/posts/文件名.jpg`。
 - 默认封面只影响未在文章 Front Matter 中设置 `cover` 的文章。
+
+## 图片集与本地批量导入
+
+图片集使用瀑布流显示不同宽高比的图片，按批次共享时间、描述和标签，并按年份、月份分组。标签可以用于筛选；图片本身保留原始比例，点击后可在大图预览中浏览。
+
+1. 将同一批要发布的图片放在一个本地文件夹中。
+2. 运行以下命令，并按提示填写本批共享的描述和标签：
+
+   ```powershell
+   npm run gallery:import -- "D:\Pictures\Gallery batch"
+   ```
+
+3. 导入程序会以运行时的本地时间记录批次，并将图片复制到 `source/img/gallery/年/月/批次时间/`，同时更新 `source/gallery/gallery-data.json`。原文件夹中的文件不会被移动或删除。
+4. 运行 `npm run build` 检查页面，然后提交并部署改动。不要把不适合公开的图片导入公开仓库。
+
+只支持直接放在所选文件夹中的 JPG、PNG、WebP、GIF 和 AVIF 文件，不会递归扫描子文件夹。描述可留空；标签使用英文逗号或中文逗号分隔。每次命令对应一个批次，因此该批中的图片共享同一时间、描述和标签。
+
+目前图片由 Hexo 一起发布到 GitHub Pages，不需要七牛密钥或后端。后续绑定正式的 HTTPS 图片域名后，可以再把图片地址迁移到七牛；不要把七牛密钥放进前端或公开仓库。
