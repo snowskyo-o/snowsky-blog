@@ -1,29 +1,48 @@
 import { getVersion } from '@tauri-apps/api/app';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { relaunch } from '@tauri-apps/plugin-process';
 import { check } from '@tauri-apps/plugin-updater';
+import '@fontsource/barlow-condensed/300.css';
+import '@fontsource/barlow-condensed/500.css';
+import '@fontsource/barlow-condensed/600.css';
+import '@fontsource/barlow-condensed/700.css';
 import branding from './branding.json';
 
 const $ = (selector) => document.querySelector(selector);
 const elements = {
   loginView: $('#login-view'), workspace: $('#workspace'), loginForm: $('#login-form'), password: $('#password'),
+  avatarButton: $('#avatar-button'), avatarMenu: $('#avatar-menu'), menuDivider: $('#menu-divider'),
   loginMessage: $('#login-message'), connection: $('#connection'), settingsButton: $('#settings-button'),
   settingsDialog: $('#settings-dialog'), apiUrl: $('#api-url'), testApi: $('#test-api'), saveSettings: $('#save-settings'),
   settingsMessage: $('#settings-message'), logout: $('#logout-button'), date: $('#batch-date'), time: $('#batch-time'),
   description: $('#description'), descriptionCount: $('#description-count'), tagInput: $('#tag-input'), tags: $('#tags'),
-  addMore: $('#add-more'),
+  recentTags: $('#recent-tags'), addMore: $('#add-more'),
   fileInput: $('#file-input'), dropZone: $('#drop-zone'), photoList: $('#photo-list'), photoTotal: $('#photo-total'),
   publishButton: $('#publish-button'), publishSummary: $('#publish-summary'), publishMessage: $('#publish-message'),
-  draftStatus: $('#draft-status'), photoTemplate: $('#photo-template'), appVersion: $('#app-version'),
+  photoTemplate: $('#photo-template'), appVersion: $('#app-version'),
   updateStatus: $('#update-status'), updateButton: $('#update-button'), tokenExpiry: $('#token-expiry'),
   tokenWarning: $('#token-warning')
 };
 
+function loadSavedSession() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('gallerySession') || 'null');
+    if (saved?.token && Number(saved.expiresAt) > Date.now()) return saved.token;
+  } catch { /* ignore invalid cache */ }
+  localStorage.removeItem('gallerySession');
+  return '';
+}
+
+function saveSession(token, expiresIn = 604800) {
+  localStorage.setItem('gallerySession', JSON.stringify({ token, expiresAt: Date.now() + Number(expiresIn) * 1000 }));
+}
+
 const state = {
   apiUrl: localStorage.getItem('galleryApiUrl') || '',
-  token: sessionStorage.getItem('gallerySession') || '',
+  token: loadSavedSession(),
   tags: [], photos: [], publishing: false, batchId: '', appVersion: '0.1.0',
-  availableUpdate: null, githubTokenExpiresAt: ''
+  availableUpdate: null, dateMode: 'now', githubTokenExpiresAt: localStorage.getItem('galleryTokenExpiresAt') || ''
 };
 
 document.title = branding.windowTitle;
@@ -49,30 +68,62 @@ function daysUntil(dateText) {
   return Math.ceil((expires.getTime() - Date.now()) / 86400000);
 }
 
-function renderTokenExpiry() {
+const preview = import.meta.env.DEV ? (new URLSearchParams(location.search).get('preview') || '').split(',').filter(Boolean) : [];
+const previewDays = { warning: 45, danger: 5, expired: -3 };
+
+function tokenStatus() {
   const days = daysUntil(state.githubTokenExpiresAt);
-  elements.tokenExpiry.classList.remove('warning', 'danger');
-  elements.tokenWarning.classList.add('hidden');
-  if (days === null) {
-    elements.tokenExpiry.textContent = '尚未配置到期日期';
-    return;
-  }
-  if (days < 0) {
-    elements.tokenExpiry.textContent = `已于 ${state.githubTokenExpiresAt} 过期`;
-    elements.tokenExpiry.classList.add('danger');
-    elements.tokenWarning.textContent = `GitHub Token 已于 ${state.githubTokenExpiresAt} 过期，请尽快在 Worker Secrets 中替换。`;
-    elements.tokenWarning.classList.remove('hidden');
-  } else {
-    elements.tokenExpiry.textContent = `${state.githubTokenExpiresAt} 到期 · 剩余 ${days} 天`;
-    if (days <= 7) elements.tokenExpiry.classList.add('danger');
-    else if (days <= 60) elements.tokenExpiry.classList.add('warning');
-    if (days <= 60) {
-      elements.tokenWarning.textContent = `GitHub Token 将于 ${state.githubTokenExpiresAt} 到期（剩余 ${days} 天），请提前准备新 Token。`;
-      elements.tokenWarning.classList.remove('hidden');
-    }
-  }
+  if (days === null) return { days, level: null };
+  if (days < 0) return { days, level: 'expired' };
+  if (days <= 7) return { days, level: 'danger' };
+  if (days <= 60) return { days, level: 'warning' };
+  return { days, level: 'ok' };
 }
 
+function refreshBadge() {
+  const level = tokenStatus().level;
+  const urgent = level === 'danger' || level === 'expired';
+  const badge = Boolean(state.availableUpdate) || urgent;
+  elements.avatarButton.classList.toggle('has-update', badge);
+  elements.settingsButton.classList.toggle('has-update', badge);
+  elements.avatarButton.title = state.availableUpdate ? '发现新版本' : urgent ? '发布授权需要续期' : '打开菜单';
+}
+
+function renderTokenExpiry() {
+  const { days, level } = tokenStatus();
+  elements.tokenExpiry.classList.remove('warning', 'danger');
+  if (days === null) elements.tokenExpiry.textContent = '连接服务后显示';
+  else if (level === 'expired') { elements.tokenExpiry.textContent = `已于 ${state.githubTokenExpiresAt} 过期`; elements.tokenExpiry.classList.add('danger'); }
+  else {
+    elements.tokenExpiry.textContent = `${state.githubTokenExpiresAt} 到期 · 剩余 ${days} 天`;
+    if (level === 'danger') elements.tokenExpiry.classList.add('danger');
+    else if (level === 'warning') elements.tokenExpiry.classList.add('warning');
+  }
+  refreshBadge();
+  maybeShowTokenNotice();
+}
+
+let noticeShown = false;
+let noticeTimer = null;
+function showTokenToast(level, days = tokenStatus().days) {
+  const box = elements.tokenWarning;
+  const title = document.createElement('strong');
+  const text = document.createElement('small');
+  if (level === 'expired') { title.textContent = '发布授权已过期'; text.textContent = `已于 ${state.githubTokenExpiresAt} 过期，请续期后再发布。`; }
+  else { title.textContent = '发布授权即将到期'; text.textContent = `将于 ${state.githubTokenExpiresAt} 到期，剩余 ${days} 天，请提前续期。`; }
+  box.replaceChildren(title, text);
+  box.className = `token-warning ${level === 'warning' ? 'warning' : 'danger'}`;
+  requestAnimationFrame(() => box.classList.add('show'));
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => box.classList.remove('show'), 5000);
+}
+
+function maybeShowTokenNotice() {
+  const { days, level } = tokenStatus();
+  if (noticeShown || !state.token || !['warning', 'danger', 'expired'].includes(level)) return;
+  noticeShown = true;
+  showTokenToast(level, days);
+}
 async function loadAppVersion() {
   try { state.appVersion = await getVersion(); } catch { /* Browser preview. */ }
   elements.appVersion.textContent = `当前版本 · ${state.appVersion}`;
@@ -84,9 +135,20 @@ function updateProgressText(event) {
   if (event.event === 'Finished') elements.updateStatus.textContent = '下载完成，正在安装…';
 }
 
+const UPDATE_INTERVAL_MS = 45 * 60 * 1000;
+
+function markUpdateAvailable() { refreshBadge(); }
+
+async function autoCheckForUpdates(force = false) {
+  if (!state.token || !normalizedApiUrl()) return;
+  const last = Number(localStorage.getItem('galleryLastUpdateCheck') || 0);
+  if (!force && Date.now() - last < UPDATE_INTERVAL_MS) return;
+  await checkForUpdates(false);
+}
+
 async function checkForUpdates(showResult = true) {
   if (!normalizedApiUrl()) {
-    if (showResult) elements.updateStatus.textContent = '请先保存 Worker API 地址';
+    if (showResult) elements.updateStatus.textContent = '请先填写服务地址';
     return;
   }
   elements.updateButton.disabled = true;
@@ -131,7 +193,7 @@ async function installAvailableUpdate() {
   elements.updateButton.disabled = true;
   try {
     if (available.kind === 'android') {
-      elements.updateStatus.textContent = '正在打开 APK 下载地址…';
+      elements.updateStatus.textContent = '正在打开下载页面…';
       await openUrl(available.url);
       elements.updateStatus.textContent = '下载完成后，请允许系统安装此更新';
     } else {
@@ -158,24 +220,30 @@ async function api(path, options = {}) {
   return data;
 }
 
+function setConnectionState(status, label) {
+  elements.connection.className = `connection ${status}`;
+  elements.connection.title = label;
+  elements.connection.setAttribute('aria-label', label);
+}
+
 async function checkConnection(showMessage = false) {
   if (!normalizedApiUrl()) {
-    elements.connection.className = 'connection offline';
-    elements.connection.querySelector('span').textContent = '尚未配置';
-    if (showMessage) setMessage(elements.settingsMessage, '请先填写 Worker API 地址');
+    setConnectionState('offline', '尚未配置');
+    if (showMessage) setMessage(elements.settingsMessage, '请先填写服务地址');
     return false;
   }
   try {
     const result = await api('/health');
-    state.githubTokenExpiresAt = result.githubTokenExpiresAt || '';
+    if (!preview.length) {
+      state.githubTokenExpiresAt = result.githubTokenExpiresAt || '';
+      if (state.githubTokenExpiresAt) localStorage.setItem('galleryTokenExpiresAt', state.githubTokenExpiresAt); else localStorage.removeItem('galleryTokenExpiresAt');
+    }
     renderTokenExpiry();
-    elements.connection.className = 'connection online';
-    elements.connection.querySelector('span').textContent = '服务正常';
+    setConnectionState('online', '服务正常');
     if (showMessage) setMessage(elements.settingsMessage, `连接成功 · ${result.service}`, true);
     return true;
   } catch (error) {
-    elements.connection.className = 'connection offline';
-    elements.connection.querySelector('span').textContent = '连接失败';
+    setConnectionState('offline', '连接失败');
     if (showMessage) setMessage(elements.settingsMessage, error.message);
     return false;
   }
@@ -184,11 +252,13 @@ async function checkConnection(showMessage = false) {
 function showWorkspace() {
   elements.loginView.classList.toggle('hidden', Boolean(state.token));
   elements.workspace.classList.toggle('hidden', !state.token);
+  elements.logout.classList.toggle('hidden', !state.token);
+  elements.menuDivider.classList.toggle('hidden', !state.token);
 }
 
 function logout() {
   state.token = '';
-  sessionStorage.removeItem('gallerySession');
+  localStorage.removeItem('gallerySession');
   showWorkspace();
 }
 
@@ -209,6 +279,21 @@ function createdAtValue() {
   return `${elements.date.value}T${time}${sign}${pad(Math.floor(Math.abs(offset) / 60))}:${pad(Math.abs(offset) % 60)}`;
 }
 
+function syncNow() {
+  if (state.batchId) return;
+  const today = localDateTimeParts().date;
+  if (elements.date.value !== today) elements.date.value = today;
+}
+
+function setDateMode(mode) {
+  state.dateMode = mode;
+  document.querySelector('#mode-now').classList.toggle('active', mode === 'now');
+  document.querySelector('#mode-custom').classList.toggle('active', mode === 'custom');
+  document.querySelector('#custom-date').classList.toggle('hidden', mode !== 'custom');
+  if (mode === 'now') syncNow();
+  updateSummary();
+}
+
 function batchId() {
   if (!state.batchId) {
     const timestamp = `${elements.date.value.replaceAll('-', '')}-${elements.time.value.replaceAll(':', '').padEnd(6, '0')}`;
@@ -226,6 +311,33 @@ function fileAlt(filename) {
   return filename.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim() || '图片';
 }
 
+function getRecentTags() {
+  try {
+    const list = JSON.parse(localStorage.getItem('galleryRecentTags') || '[]');
+    if (Array.isArray(list) && list.length) return list.filter((t) => typeof t === 'string' && t.trim());
+  } catch { /* ignore */ }
+  return preview.includes('tags') ? ['生活切片', '夏日', '街拍', '胶片', '周末'] : [];
+}
+
+function rememberTags(tags) {
+  if (preview.length) return;
+  const merged = [...new Set([...tags, ...getRecentTags()])].slice(0, 8);
+  localStorage.setItem('galleryRecentTags', JSON.stringify(merged));
+}
+
+function renderRecentTags() {
+  if (!elements.recentTags) return;
+  const available = getRecentTags().filter((tag) => !state.tags.includes(tag));
+  elements.recentTags.replaceChildren(...available.map((tag) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'recent-tag';
+    btn.textContent = `＋ ${tag}`;
+    btn.addEventListener('click', () => addTag(tag));
+    return btn;
+  }));
+}
+
 function renderTags() {
   elements.tags.replaceChildren(...state.tags.map((tag) => {
     const chip = document.createElement('span');
@@ -237,21 +349,24 @@ function renderTags() {
     chip.append(remove);
     return chip;
   }));
+  renderRecentTags();
 }
 
 function addTag(value) {
   const tag = value.trim();
   if (!tag || state.tags.includes(tag) || state.tags.length >= 20) return;
-  state.tags.push(tag.slice(0, 24));
+  const clean = tag.slice(0, 24);
+  state.tags.push(clean);
+  rememberTags([clean]);
   elements.tagInput.value = '';
   renderTags(); saveDraft();
 }
 
 function updateSummary() {
   const count = state.photos.length;
-  elements.photoTotal.textContent = `${count} 张`;
+  elements.photoTotal.textContent = String(count).padStart(2, '0');
   elements.publishSummary.textContent = count ? `准备发布 ${count} 张照片` : '尚未选择照片';
-  elements.publishButton.disabled = !count || state.publishing || !elements.date.value || !elements.time.value;
+  elements.publishButton.disabled = !count || state.publishing || !elements.date.value;
 }
 
 function revokePhoto(photo) {
@@ -323,14 +438,12 @@ async function persistDraft() {
     }, 'current');
     await new Promise((resolve, reject) => { transaction.oncomplete = resolve; transaction.onerror = () => reject(transaction.error); });
     db.close();
-    elements.draftStatus.textContent = '草稿已保存在这台设备';
-  } catch { elements.draftStatus.textContent = '草稿暂时无法保存'; }
+  } catch { /* 草稿写入失败时静默忽略 */ }
 }
 
 let saveTimer;
 function saveDraft() {
   clearTimeout(saveTimer);
-  elements.draftStatus.textContent = '正在保存草稿…';
   saveTimer = setTimeout(persistDraft, 350);
 }
 
@@ -377,10 +490,10 @@ function uploadToQiniu(photo, credentials) {
       if (request.status >= 200 && request.status < 300) return resolve(credentials.publicUrl);
       let detail = '';
       try { detail = JSON.parse(request.responseText).error || ''; } catch { detail = request.responseText?.slice(0, 120) || ''; }
-      reject(new Error(`七牛上传失败（${request.status}）${detail ? `：${detail}` : ''}`));
+      reject(new Error(`图片上传失败（${request.status}）${detail ? `：${detail}` : ''}`));
     });
-    request.addEventListener('error', () => reject(new Error('七牛上传网络连接失败')));
-    request.addEventListener('timeout', () => reject(new Error('七牛上传等待超时，请检查代理后重试')));
+    request.addEventListener('error', () => reject(new Error('图片上传时网络连接失败')));
+    request.addEventListener('timeout', () => reject(new Error('图片上传超时，请检查网络后重试')));
     request.send(data);
   });
 }
@@ -424,25 +537,46 @@ async function publish() {
 
 elements.loginForm.addEventListener('submit', async (event) => {
   event.preventDefault();
-  if (!normalizedApiUrl()) { elements.settingsDialog.showModal(); setMessage(elements.settingsMessage, '先填写 Worker API 地址'); return; }
+  if (!normalizedApiUrl()) { elements.settingsDialog.showModal(); setMessage(elements.settingsMessage, '请先填写服务地址'); return; }
   setMessage(elements.loginMessage, '正在登录…', true);
   try {
     const result = await api('/auth/login', { method: 'POST', body: JSON.stringify({ password: elements.password.value }) });
-    state.token = result.token; sessionStorage.setItem('gallerySession', state.token); elements.password.value = ''; setMessage(elements.loginMessage); showWorkspace();
-    setTimeout(() => checkForUpdates(false), 800);
+    noticeShown = false; state.token = result.token; saveSession(state.token, result.expiresIn); elements.password.value = ''; setMessage(elements.loginMessage); showWorkspace();
+    setTimeout(() => autoCheckForUpdates(), 800); updateCheckedAfterOnline = true;
   } catch (error) { setMessage(elements.loginMessage, error.message); }
 });
 
-elements.settingsButton.addEventListener('click', () => { elements.apiUrl.value = state.apiUrl; setMessage(elements.settingsMessage); renderTokenExpiry(); elements.settingsDialog.showModal(); });
+function setMenuOpen(open) {
+  elements.avatarMenu.classList.toggle('open', open);
+  elements.avatarMenu.querySelector('.menu-items')?.setAttribute('aria-hidden', String(!open));
+  elements.avatarButton.setAttribute('aria-expanded', String(open));
+  const chevron = document.querySelector('#menu-chevron');
+  if (chevron) chevron.title = open ? '收起菜单' : '展开菜单';
+}
+
+function toggleMenu(event) {
+  event.stopPropagation();
+  setMenuOpen(!elements.avatarMenu.classList.contains('open'));
+}
+
+elements.avatarButton.addEventListener('click', toggleMenu);
+document.querySelector('#menu-chevron')?.addEventListener('click', toggleMenu);
+document.addEventListener('click', (event) => {
+  if (elements.avatarMenu.classList.contains('open') && !event.target.closest('.avatar-menu-wrap')) setMenuOpen(false);
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && elements.avatarMenu.classList.contains('open')) setMenuOpen(false);
+});
+elements.settingsButton.addEventListener('click', () => { setMenuOpen(false); elements.apiUrl.value = state.apiUrl; setMessage(elements.settingsMessage); renderTokenExpiry(); elements.settingsDialog.showModal(); });
 elements.testApi.addEventListener('click', () => { state.apiUrl = elements.apiUrl.value; checkConnection(true); });
 elements.saveSettings.addEventListener('click', async () => {
   state.apiUrl = elements.apiUrl.value.trim(); localStorage.setItem('galleryApiUrl', state.apiUrl);
   if (await checkConnection(true)) setTimeout(() => elements.settingsDialog.close(), 500);
 });
-elements.logout.addEventListener('click', logout);
+elements.logout.addEventListener('click', () => { setMenuOpen(false); logout(); });
 elements.updateButton.addEventListener('click', installAvailableUpdate);
 elements.description.addEventListener('input', () => { elements.descriptionCount.textContent = elements.description.value.length; saveDraft(); });
-[elements.date, elements.time].forEach((input) => input.addEventListener('change', () => { state.batchId = ''; updateSummary(); saveDraft(); }));
+[elements.date].forEach((input) => input.addEventListener('change', () => { state.batchId = ''; updateSummary(); saveDraft(); }));
 elements.tagInput.addEventListener('keydown', (event) => { if (event.key === 'Enter' || event.key === ',') { event.preventDefault(); addTag(elements.tagInput.value); } });
 elements.tagInput.addEventListener('blur', () => addTag(elements.tagInput.value));
 elements.dropZone.addEventListener('click', () => elements.fileInput.click());
@@ -452,9 +586,64 @@ elements.fileInput.addEventListener('change', () => { addFiles(elements.fileInpu
 ['dragleave', 'drop'].forEach((name) => elements.dropZone.addEventListener(name, (event) => { event.preventDefault(); elements.dropZone.classList.remove('dragging'); }));
 elements.dropZone.addEventListener('drop', (event) => addFiles(event.dataTransfer.files));
 elements.publishButton.addEventListener('click', publish);
+document.querySelector('#mode-now').addEventListener('click', () => setDateMode('now'));
+document.querySelector('#mode-custom').addEventListener('click', () => setDateMode('custom'));
 
 const now = localDateTimeParts(); elements.date.value = now.date; elements.time.value = now.time;
 elements.apiUrl.value = state.apiUrl; showWorkspace(); restoreDraft(); loadAppVersion();
-checkConnection().then((online) => {
-  if (online && state.token) setTimeout(() => checkForUpdates(false), 800);
+let updateCheckedAfterOnline = false;
+let reconnectTimer = null;
+let reconnecting = false;
+
+async function autoReconnect() {
+  if (reconnecting || !normalizedApiUrl()) return;
+  reconnecting = true;
+  try {
+    const online = await checkConnection();
+    if (online) {
+      clearInterval(reconnectTimer);
+      reconnectTimer = null;
+      if (state.token && !updateCheckedAfterOnline) {
+        updateCheckedAfterOnline = true;
+        setTimeout(() => autoCheckForUpdates(), 800);
+      }
+    } else if (!reconnectTimer) {
+      reconnectTimer = setInterval(autoReconnect, 5000);
+    }
+  } finally {
+    reconnecting = false;
+  }
+}
+
+window.addEventListener('online', autoReconnect);
+window.addEventListener('focus', () => { if (!preview.length && elements.connection.classList.contains('offline')) autoReconnect(); });
+document.addEventListener('visibilitychange', () => { if (!preview.length && !document.hidden && elements.connection.classList.contains('offline')) autoReconnect(); });
+document.documentElement.classList.toggle('desktop-window', !isAndroid() && ('__TAURI_INTERNALS__' in window || import.meta.env.DEV));
+document.querySelector('#win-min')?.addEventListener('click', () => { try { getCurrentWindow().minimize(); } catch { /* 浏览器预览忽略 */ } });
+document.querySelector('#win-close')?.addEventListener('click', () => { try { getCurrentWindow().close(); } catch { /* 浏览器预览忽略 */ } });
+if (!preview.length) autoReconnect();
+setInterval(() => { if (elements.connection.classList.contains('online')) autoCheckForUpdates(); }, UPDATE_INTERVAL_MS);
+
+if (preview.length) {
+  state.token = 'preview';
+  const mode = preview.find((item) => item in previewDays);
+  if (mode) { const d = new Date(Date.now() + previewDays[mode] * 86400000); state.githubTokenExpiresAt = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+  if (preview.includes('update')) state.availableUpdate = { kind: 'preview' };
+  if (preview.includes('online')) setConnectionState('online', '服务正常');
+  else if (preview.includes('offline')) setConnectionState('offline', '连接失败');
+  showWorkspace(); renderTokenExpiry(); renderRecentTags();
+  if (preview.includes('dialog')) showTokenToast('expired');
+}
+document.addEventListener('paste', (event) => {
+  if (!state.token || state.publishing) return;
+  const files = Array.from(event.clipboardData?.items || [])
+    .filter((item) => item.kind === 'file' && item.type.startsWith('image/'))
+    .map((item) => item.getAsFile())
+    .filter(Boolean);
+  if (files.length) {
+    event.preventDefault();
+    addFiles(files);
+  }
 });
+renderRecentTags();
+elements.date.addEventListener('click', () => { try { elements.date.showPicker(); } catch { /* 浏览器不支持时使用原生输入 */ } });

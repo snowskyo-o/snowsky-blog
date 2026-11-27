@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Snowsky 图片集发布工具">
   <meta name="theme-color" content="#f8f7ff">
-  <title>图片发布 · Snowsky</title>
-  <link rel="icon" href="./icon.svg">
+  <title>图片发布 · AnileVlog</title>
+  <link rel="icon" href="./app-icon.png">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
@@ -14,21 +14,43 @@
   <div class="orbit orbit-large" aria-hidden="true"></div>
   <div class="orbit orbit-small" aria-hidden="true"></div>
 
-  <header class="topbar">
-    <a class="brand" href="./" aria-label="返回图片发布首页">
-      <span class="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24"><path d="M6.5 18.25h10.25a4.25 4.25 0 0 0 .65-8.45A5.8 5.8 0 0 0 6.3 8.1a5.08 5.08 0 0 0 .2 10.15Z"/></svg>
-        <i>✦</i>
+  <header class="topbar" data-tauri-drag-region>
+    <div class="brand brand-cluster">
+      <div class="avatar-menu-wrap">
+        <button class="brand-mark avatar-button" id="avatar-button" type="button" aria-label="打开菜单" aria-expanded="false" aria-controls="avatar-menu">
+          <img src="./avatar.png" alt="AnileVlog">
+        </button>
+        <div class="avatar-menu" id="avatar-menu" role="menu">
+          <div class="menu-items" aria-hidden="true">
+            <button class="menu-item" id="settings-button" type="button" role="menuitem" aria-label="连接设置" title="连接设置">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.3a3.3 3.3 0 1 0 0-6.6 3.3 3.3 0 0 0 0 6.6Zm7.1-2.2.1-1.1-.1-1.1 2-1.55-2-3.45-2.45 1a8.3 8.3 0 0 0-1.9-1.1L14.4 3h-4.8l-.35 2.8a8.3 8.3 0 0 0-1.9 1.1l-2.45-1-2 3.45 2 1.55-.1 1.1.1 1.1-2 1.55 2 3.45 2.45-1a8.3 8.3 0 0 0 1.9 1.1l.35 2.8h4.8l.35-2.8a8.3 8.3 0 0 0 1.9-1.1l2.45 1 2-3.45-2-1.55Z"/></svg>
+              <i class="menu-dot" aria-hidden="true"></i>
+            </button>
+            <hr class="menu-divider hidden" id="menu-divider">
+            <button class="menu-item danger hidden" id="logout-button" type="button" role="menuitem" aria-label="退出登录" title="退出登录">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            </button>
+          </div>
+          <button class="menu-chevron" id="menu-chevron" type="button" aria-label="展开或收起菜单" title="展开菜单">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="brand-copy"><strong>AnileVlog</strong><small>图片发布</small></div>
+      <i class="brand-sep" aria-hidden="true"></i>
+      <span class="connection" id="connection" title="等待连接" aria-label="等待连接">
+        <svg class="conn-icon conn-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h.01"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/><path d="M5 12.86a10 10 0 0 1 14 0"/><path d="M2 8.82a15 15 0 0 1 20 0"/></svg>
+        <svg class="conn-icon conn-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h.01"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/><path d="M5 12.86a10 10 0 0 1 5.17-2.69"/><path d="M19 12.86a10 10 0 0 0-2.01-1.54"/><path d="M2 8.82a15 15 0 0 1 4.17-2.65"/><path d="M10.66 5c4.01-.36 8.14.9 11.34 3.76"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
       </span>
-      <span class="brand-copy"><strong>Snowsky</strong><small>图片发布</small></span>
-    </a>
-    <nav class="top-nav" aria-label="工作区导航">
-      <span class="active">新上传</span><span>图片集</span><span>传输记录</span><i aria-hidden="true"></i>
-      <span class="connection" id="connection"><b></b><span>等待连接</span></span>
-    </nav>
-    <button class="settings-button" id="settings-button" type="button" aria-label="连接设置" title="连接设置">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.3a3.3 3.3 0 1 0 0-6.6 3.3 3.3 0 0 0 0 6.6Zm7.1-2.2.1-1.1-.1-1.1 2-1.55-2-3.45-2.45 1a8.3 8.3 0 0 0-1.9-1.1L14.4 3h-4.8l-.35 2.8a8.3 8.3 0 0 0-1.9 1.1l-2.45-1-2 3.45 2 1.55-.1 1.1.1 1.1-2 1.55 2 3.45 2.45-1a8.3 8.3 0 0 0 1.9 1.1l.35 2.8h4.8l.35-2.8a8.3 8.3 0 0 0 1.9-1.1l2.45 1 2-3.45-2-1.55Z"/></svg>
-    </button>
+    </div>
+    <div class="window-controls" aria-label="窗口控制">
+      <button class="win-button" id="win-min" type="button" aria-label="最小化" title="最小化">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+      <button class="win-button win-close" id="win-close" type="button" aria-label="关闭" title="关闭">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+      </button>
+    </div>
   </header>
 
   <main class="app-shell">
@@ -42,8 +64,8 @@
       <div class="login-panel">
         <div class="login-heading"><p>Private studio / Login</p><span>00</span></div>
         <h2>欢迎回来</h2>
-        <p class="muted">登录后创建图片批次，照片会直传七牛云并自动更新博客。</p>
-        <aside class="network-note"><i></i><span><strong>连接前请开启代理</strong><small>Worker、GitHub 与版本更新在代理环境下更稳定</small></span></aside>
+        <p class="muted">登录后选择照片、写下故事，即可一键发布到你的图片集。</p>
+        <aside class="network-note"><span><strong>请先开启网络代理</strong></span></aside>
         <form id="login-form">
           <label class="field line-field"><span>管理密码</span><input id="password" type="password" autocomplete="current-password" placeholder="输入你的管理密码" required></label>
           <button class="primary-button full" type="submit"><span><strong>进入工作台</strong><small>ENTER PRIVATE STUDIO</small></span><b>↗</b></button>
@@ -56,20 +78,18 @@
       <div class="workspace-hero">
         <div>
           <p class="section-index"><span></span>Upload / 01</p>
-          <h1>Send a little <em>light.</em></h1>
-          <p>把此刻送到你的远端图片集。选择图片，补充一点关于它们的故事，然后轻轻放手。</p>
+          <h1>𝓢𝓮𝓷𝓭 𝓪 𝓵𝓲𝓽𝓽𝓵𝓮 <em>𝓵𝓲𝓰𝓱𝓽.</em></h1>
         </div>
-        <div class="workspace-tools"><span class="proxy-hint"><i></i>请保持代理连接</span><button class="text-button danger" id="logout-button" type="button">退出登录 ↗</button></div>
       </div>
       <aside class="token-warning hidden" id="token-warning"></aside>
 
       <div class="editor-grid">
         <section class="photos-panel">
           <div class="selected-heading">
-            <div><strong>Selected</strong><span class="photo-total" id="photo-total">0 张</span></div>
+            <div><strong>Selected</strong><span class="photo-total" id="photo-total">00</span></div>
             <button class="add-more" id="add-more" type="button"><b>＋</b> 添加更多</button>
           </div>
-          <input id="file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple hidden>
+          <input id="file-input" type="file" accept="image/*" multiple hidden>
           <button class="drop-zone" id="drop-zone" type="button">
             <span class="upload-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></span>
             <strong>选择图片或拖放到这里</strong><small>JPG、PNG、WEBP、GIF、AVIF · 最多 100 张</small>
@@ -80,25 +100,30 @@
 
         <aside class="details-panel">
           <span class="timeline-dot" aria-hidden="true"></span>
-          <div class="details-heading"><div><p>Batch details / 02</p><h2>这一次的故事</h2></div><span>02</span></div>
-          <div class="field-group">
-            <div class="field-title"><span class="calendar-icon">□</span><strong>拍摄时间</strong></div>
-            <div class="two-columns">
-              <label class="field line-field"><span>日期</span><input id="batch-date" type="date" required></label>
-              <label class="field line-field"><span>时间</span><input id="batch-time" type="time" step="1" required></label>
+          <div class="details-heading"><div><p>Batch details / 02</p><h2 class="details-title">𝓭𝓮𝓼𝓬𝓻𝓲𝓹𝓽𝓲𝓸𝓷</h2></div><span>02</span></div>
+          <div class="field-group date-group">
+            <div class="field-title"><span class="calendar-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17M8 14h.01M12 14h.01M16 14h.01M8 17.2h.01M12 17.2h.01"/></svg></span><strong>上传日期</strong></div>
+            <div class="date-mode" role="tablist">
+              <button type="button" class="active" id="mode-now" role="tab">使用今天</button>
+              <button type="button" id="mode-custom" role="tab">选择日期</button>
             </div>
+            <div class="date-field hidden" id="custom-date">
+              <input id="batch-date" type="date" aria-label="选择日期" required>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17M8 14h.01M12 14h.01M16 14h.01M8 17.2h.01M12 17.2h.01"/></svg>
+            </div>
+            <input id="batch-time" type="time" step="1" hidden>
           </div>
           <div class="field-group">
-            <label class="field-title" for="tag-input"><strong>标签</strong><small>按回车添加</small></label>
+            <label class="field-title" for="tag-input"><span class="field-icon" title="标签" aria-label="标签"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.59 2.59A2 2 0 0 0 11.17 2H4a2 2 0 0 0-2 2v7.17a2 2 0 0 0 .59 1.42l9 9a2 2 0 0 0 2.82 0l7.17-7.17a2 2 0 0 0 0-2.82l-9-9Z"/><circle cx="7.5" cy="7.5" r="1.5" fill="currentColor" stroke="none"/></svg></span></label>
             <div class="tag-editor" id="tag-editor"><div id="tags"></div><input id="tag-input" type="text" maxlength="24" placeholder="＋ 新标签"></div>
+            <div class="recent-tags" id="recent-tags" aria-label="常用标签"></div>
           </div>
           <div class="field-group description-field">
-            <label class="field-title" for="description"><strong>描述</strong><small><b id="description-count">0</b> / 2000</small></label>
+            <label class="field-title" for="description"><span class="field-icon" title="描述" aria-label="描述"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/><path d="M15 5l3 3"/><path d="M12 20h9M15 16h6" opacity=".6"/></svg></span><small><b id="description-count">0</b> / 2000</small></label>
             <textarea id="description" rows="5" maxlength="2000" placeholder="写下关于这组图片的故事……"></textarea>
           </div>
           <div class="publish-area">
             <button class="primary-button" id="publish-button" type="button" disabled><span><strong>上传到图片集</strong><small id="publish-summary">尚未选择照片</small></span><b>↗</b></button>
-            <small id="draft-status">草稿保存在这台设备</small>
           </div>
         </aside>
       </div>
@@ -109,14 +134,16 @@
 
   <dialog class="settings-dialog" id="settings-dialog">
     <form method="dialog" class="settings-card">
-      <header><div><p class="section-index"><span></span>Connection / 03</p><h2>连接设置</h2></div><button class="close-button" value="cancel" aria-label="关闭">×</button></header>
-      <label class="field line-field"><span>Worker API 地址</span><input id="api-url" type="url" placeholder="https://gallery-api-test.xxx.workers.dev"><small>只填写域名，不要带接口路径</small></label>
-      <section class="settings-section"><div><span class="settings-label">应用更新</span><strong id="app-version">当前版本 · --</strong><small id="update-status">通过 GitHub Releases 获取正式版本</small></div><button class="secondary-button" id="update-button" type="button">检查更新</button></section>
-      <section class="settings-section token-section"><div><span class="settings-label">GitHub Token</span><strong id="token-expiry">有效期读取中</strong><small>到期前请在 Cloudflare Worker Secrets 中替换</small></div></section>
+      <header><div><p class="section-index"><span></span>Settings / 03</p><h2>连接设置</h2></div><button class="close-button" value="cancel" aria-label="关闭">×</button></header>
+      <label class="field line-field"><span>服务地址</span><input id="api-url" type="url" placeholder="请输入服务地址"></label>
+      <section class="settings-section"><div><span class="settings-label">应用更新</span><strong id="app-version">当前版本 · --</strong><small id="update-status">检查是否有新版本</small></div><button class="secondary-button" id="update-button" type="button">检查更新</button></section>
+      <section class="settings-section token-section"><div><span class="settings-label">发布授权</span><strong id="token-expiry">有效期读取中</strong><small>快到期时请及时续期</small></div></section>
       <div class="settings-actions"><button class="secondary-button" id="test-api" type="button">测试连接</button><button class="primary-button compact" id="save-settings" type="button"><span><strong>保存设置</strong></span><b>↗</b></button></div>
       <p class="form-message" id="settings-message" role="status"></p>
     </form>
   </dialog>
+
+  
 
   <template id="photo-template">
     <article class="photo-item">
