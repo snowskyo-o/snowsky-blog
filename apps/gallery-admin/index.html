@@ -4,98 +4,116 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="Snowsky 图片集发布工具">
+  <meta name="theme-color" content="#f8f7ff">
   <title>图片发布 · Snowsky</title>
   <link rel="icon" href="./icon.svg">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-  <div class="ambient ambient-one"></div>
-  <div class="ambient ambient-two"></div>
+  <div class="page-grid" aria-hidden="true"></div>
+  <div class="orbit orbit-large" aria-hidden="true"></div>
+  <div class="orbit orbit-small" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="返回图片发布首页">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M6.5 18.25h10.25a4.25 4.25 0 0 0 .65-8.45A5.8 5.8 0 0 0 6.3 8.1a5.08 5.08 0 0 0 .2 10.15Z"/></svg>
+        <i>✦</i>
+      </span>
+      <span class="brand-copy"><strong>Snowsky</strong><small>图片发布</small></span>
+    </a>
+    <nav class="top-nav" aria-label="工作区导航">
+      <span class="active">新上传</span><span>图片集</span><span>传输记录</span><i aria-hidden="true"></i>
+      <span class="connection" id="connection"><b></b><span>等待连接</span></span>
+    </nav>
+    <button class="settings-button" id="settings-button" type="button" aria-label="连接设置" title="连接设置">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.3a3.3 3.3 0 1 0 0-6.6 3.3 3.3 0 0 0 0 6.6Zm7.1-2.2.1-1.1-.1-1.1 2-1.55-2-3.45-2.45 1a8.3 8.3 0 0 0-1.9-1.1L14.4 3h-4.8l-.35 2.8a8.3 8.3 0 0 0-1.9 1.1l-2.45-1-2 3.45 2 1.55-.1 1.1.1 1.1-2 1.55 2 3.45 2.45-1a8.3 8.3 0 0 0 1.9 1.1l.35 2.8h4.8l.35-2.8a8.3 8.3 0 0 0 1.9-1.1l2.45 1 2-3.45-2-1.55Z"/></svg>
+    </button>
+  </header>
 
   <main class="app-shell">
-    <header class="topbar">
-      <a class="brand" href="./" aria-label="返回图片发布首页">
-        <span class="brand-mark"><span></span></span>
-        <span><strong>Snowsky</strong><small>图片发布</small></span>
-      </a>
-      <div class="top-actions">
-        <span class="connection" id="connection"><i></i><span>等待连接</span></span>
-        <button class="icon-button" id="settings-button" type="button" aria-label="设置" title="设置">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Zm9 3.8-2.1-1.2c0-.5-.2-.9-.3-1.4l1.2-2.1-3.1-3.1-2.1 1.2-1.4-.3L12 3H8l-1.2 2.1-1.4.3-2.1-1.2L.2 7.3l1.2 2.1-.3 1.4L-1 12l2.1 3.7 2.4-.1 1 .9-.1 2.4L8 21h4l1.2-2.1 1.4-.3 2.1 1.2 3.1-3.1-1.2-2.1.3-1.4L21 12Z"/></svg>
-        </button>
-      </div>
-    </header>
-
     <section class="login-view" id="login-view">
-      <div class="login-card">
-        <div class="login-art"><span></span><span></span><span></span></div>
-        <p class="eyebrow">PRIVATE STUDIO</p>
-        <h1>记录今天的光影</h1>
-        <p class="muted">登录后创建一个批次，照片会直接传到七牛云，再自动更新博客。</p>
+      <div class="login-intro">
+        <p class="section-index"><span></span>Private relay / 00</p>
+        <h1>Keep a little<br><em>light.</em></h1>
+        <p class="intro-copy">把今天的光影送到你的私人图片集。登录、整理，然后轻轻放手。</p>
+        <svg class="intro-arrow" viewBox="0 0 180 88" aria-hidden="true"><path d="M3 70C42 12 82 19 105 45c16 18 39 14 72-24"/><path d="m157 22 20-1-7 19"/><circle cx="74" cy="28" r="5"/></svg>
+      </div>
+      <div class="login-panel">
+        <div class="login-heading"><p>Private studio / Login</p><span>00</span></div>
+        <h2>欢迎回来</h2>
+        <p class="muted">登录后创建图片批次，照片会直传七牛云并自动更新博客。</p>
         <aside class="network-note"><i></i><span><strong>连接前请开启代理</strong><small>Worker、GitHub 与版本更新在代理环境下更稳定</small></span></aside>
         <form id="login-form">
-          <label class="field">
-            <span>管理密码</span>
-            <input id="password" type="password" autocomplete="current-password" placeholder="输入密码" required>
-          </label>
-          <button class="primary-button full" type="submit"><span>进入工作台</span><b>→</b></button>
+          <label class="field line-field"><span>管理密码</span><input id="password" type="password" autocomplete="current-password" placeholder="输入你的管理密码" required></label>
+          <button class="primary-button full" type="submit"><span><strong>进入工作台</strong><small>ENTER PRIVATE STUDIO</small></span><b>↗</b></button>
         </form>
         <p class="form-message" id="login-message" role="status"></p>
       </div>
     </section>
 
     <section class="workspace hidden" id="workspace">
-      <div class="workspace-heading">
-        <div><p class="eyebrow">NEW COLLECTION</p><h1>新建图片批次</h1></div>
-        <div class="workspace-tools"><span class="proxy-hint"><i></i>请保持代理连接</span><button class="text-button danger" id="logout-button" type="button">退出登录</button></div>
+      <div class="workspace-hero">
+        <div>
+          <p class="section-index"><span></span>Upload / 01</p>
+          <h1>Send a little <em>light.</em></h1>
+          <p>把此刻送到你的远端图片集。选择图片，补充一点关于它们的故事，然后轻轻放手。</p>
+        </div>
+        <div class="workspace-tools"><span class="proxy-hint"><i></i>请保持代理连接</span><button class="text-button danger" id="logout-button" type="button">退出登录 ↗</button></div>
       </div>
       <aside class="token-warning hidden" id="token-warning"></aside>
 
       <div class="editor-grid">
-        <section class="panel details-panel">
-          <div class="panel-heading"><span class="step">01</span><div><h2>这组照片</h2><p>填写拍摄时间和想留下的话</p></div></div>
-          <div class="two-columns">
-            <label class="field"><span>日期</span><input id="batch-date" type="date" required></label>
-            <label class="field"><span>时间</span><input id="batch-time" type="time" step="1" required></label>
+        <section class="photos-panel">
+          <div class="selected-heading">
+            <div><strong>Selected</strong><span class="photo-total" id="photo-total">0 张</span></div>
+            <button class="add-more" id="add-more" type="button"><b>＋</b> 添加更多</button>
           </div>
-          <label class="field"><span>描述 <em>可选</em></span><textarea id="description" rows="4" maxlength="2000" placeholder="这一刻发生了什么？"></textarea><small><b id="description-count">0</b> / 2000</small></label>
-          <div class="field">
-            <span>标签 <em>按回车添加</em></span>
-            <div class="tag-editor" id="tag-editor"><div id="tags"></div><input id="tag-input" type="text" maxlength="24" placeholder="旅行、日常、晚霞…"></div>
-          </div>
-        </section>
-
-        <section class="panel photos-panel">
-          <div class="panel-heading"><span class="step">02</span><div><h2>选择照片</h2><p>最多 100 张，单张不超过 25MB</p></div><span class="photo-total" id="photo-total">0 张</span></div>
           <input id="file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple hidden>
           <button class="drop-zone" id="drop-zone" type="button">
             <span class="upload-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></span>
-            <strong>点击选择照片</strong><small>也可以把照片拖到这里</small>
+            <strong>选择图片或拖放到这里</strong><small>JPG、PNG、WEBP、GIF、AVIF · 最多 100 张</small>
           </button>
           <div class="photo-list" id="photo-list"></div>
+          <p class="form-message publish-message" id="publish-message" role="status"></p>
         </section>
-      </div>
 
-      <footer class="publish-bar">
-        <div><strong id="publish-summary">尚未选择照片</strong><small id="draft-status">草稿保存在这台设备</small></div>
-        <button class="primary-button" id="publish-button" type="button" disabled><span>发布到图片集</span><b>↑</b></button>
-      </footer>
-      <p class="form-message publish-message" id="publish-message" role="status"></p>
+        <aside class="details-panel">
+          <span class="timeline-dot" aria-hidden="true"></span>
+          <div class="details-heading"><div><p>Batch details / 02</p><h2>这一次的故事</h2></div><span>02</span></div>
+          <div class="field-group">
+            <div class="field-title"><span class="calendar-icon">□</span><strong>拍摄时间</strong></div>
+            <div class="two-columns">
+              <label class="field line-field"><span>日期</span><input id="batch-date" type="date" required></label>
+              <label class="field line-field"><span>时间</span><input id="batch-time" type="time" step="1" required></label>
+            </div>
+          </div>
+          <div class="field-group">
+            <label class="field-title" for="tag-input"><strong>标签</strong><small>按回车添加</small></label>
+            <div class="tag-editor" id="tag-editor"><div id="tags"></div><input id="tag-input" type="text" maxlength="24" placeholder="＋ 新标签"></div>
+          </div>
+          <div class="field-group description-field">
+            <label class="field-title" for="description"><strong>描述</strong><small><b id="description-count">0</b> / 2000</small></label>
+            <textarea id="description" rows="5" maxlength="2000" placeholder="写下关于这组图片的故事……"></textarea>
+          </div>
+          <div class="publish-area">
+            <button class="primary-button" id="publish-button" type="button" disabled><span><strong>上传到图片集</strong><small id="publish-summary">尚未选择照片</small></span><b>↗</b></button>
+            <small id="draft-status">草稿保存在这台设备</small>
+          </div>
+        </aside>
+      </div>
     </section>
   </main>
 
+  <div class="corner-doodle" aria-hidden="true"><svg viewBox="0 0 130 130"><path d="M-18 110C27 75 47 19 108 5"/><path d="M-5 126C32 91 71 72 128 70"/><circle cx="91" cy="18" r="5"/></svg></div>
+
   <dialog class="settings-dialog" id="settings-dialog">
     <form method="dialog" class="settings-card">
-      <header><div><p class="eyebrow">CONNECTION</p><h2>连接设置</h2></div><button class="icon-button" value="cancel" aria-label="关闭">×</button></header>
-      <label class="field"><span>Worker API 地址</span><input id="api-url" type="url" placeholder="https://gallery-api-test.xxx.workers.dev"><small>只填写域名，不要带接口路径</small></label>
-      <section class="settings-section">
-        <div><span class="settings-label">应用更新</span><strong id="app-version">当前版本 · --</strong><small id="update-status">通过 GitHub Releases 获取正式版本</small></div>
-        <button class="secondary-button" id="update-button" type="button">检查更新</button>
-      </section>
-      <section class="settings-section token-section">
-        <div><span class="settings-label">GitHub Token</span><strong id="token-expiry">有效期读取中</strong><small>到期前请在 Cloudflare Worker Secrets 中替换</small></div>
-      </section>
-      <div class="settings-actions"><button class="secondary-button" id="test-api" type="button">测试连接</button><button class="primary-button compact" id="save-settings" type="button"><span>保存设置</span></button></div>
+      <header><div><p class="section-index"><span></span>Connection / 03</p><h2>连接设置</h2></div><button class="close-button" value="cancel" aria-label="关闭">×</button></header>
+      <label class="field line-field"><span>Worker API 地址</span><input id="api-url" type="url" placeholder="https://gallery-api-test.xxx.workers.dev"><small>只填写域名，不要带接口路径</small></label>
+      <section class="settings-section"><div><span class="settings-label">应用更新</span><strong id="app-version">当前版本 · --</strong><small id="update-status">通过 GitHub Releases 获取正式版本</small></div><button class="secondary-button" id="update-button" type="button">检查更新</button></section>
+      <section class="settings-section token-section"><div><span class="settings-label">GitHub Token</span><strong id="token-expiry">有效期读取中</strong><small>到期前请在 Cloudflare Worker Secrets 中替换</small></div></section>
+      <div class="settings-actions"><button class="secondary-button" id="test-api" type="button">测试连接</button><button class="primary-button compact" id="save-settings" type="button"><span><strong>保存设置</strong></span><b>↗</b></button></div>
       <p class="form-message" id="settings-message" role="status"></p>
     </form>
   </dialog>
@@ -103,11 +121,12 @@
   <template id="photo-template">
     <article class="photo-item">
       <div class="photo-thumb"><img alt=""><span class="photo-order"></span></div>
-      <div class="photo-info"><input class="photo-alt" type="text" maxlength="200" aria-label="图片说明"><div class="photo-meta"></div><div class="progress-track"><span></span></div></div>
-      <div class="photo-actions"><button class="mini-button move-up" type="button" aria-label="向前移动">↑</button><button class="mini-button move-down" type="button" aria-label="向后移动">↓</button><button class="mini-button remove" type="button" aria-label="移除">×</button></div>
+      <div class="photo-overlay">
+        <div class="photo-info"><input class="photo-alt" type="text" maxlength="200" aria-label="图片说明"><div class="photo-meta"></div><div class="progress-track"><span></span></div></div>
+        <div class="photo-actions"><button class="mini-button move-up" type="button" aria-label="向前移动">↑</button><button class="mini-button move-down" type="button" aria-label="向后移动">↓</button><button class="mini-button remove" type="button" aria-label="移除">×</button></div>
+      </div>
     </article>
   </template>
-
   <script type="module" src="/app.js"></script>
 </body>
 </html>

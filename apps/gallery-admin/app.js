@@ -11,6 +11,7 @@ const elements = {
   settingsDialog: $('#settings-dialog'), apiUrl: $('#api-url'), testApi: $('#test-api'), saveSettings: $('#save-settings'),
   settingsMessage: $('#settings-message'), logout: $('#logout-button'), date: $('#batch-date'), time: $('#batch-time'),
   description: $('#description'), descriptionCount: $('#description-count'), tagInput: $('#tag-input'), tags: $('#tags'),
+  addMore: $('#add-more'),
   fileInput: $('#file-input'), dropZone: $('#drop-zone'), photoList: $('#photo-list'), photoTotal: $('#photo-total'),
   publishButton: $('#publish-button'), publishSummary: $('#publish-summary'), publishMessage: $('#publish-message'),
   draftStatus: $('#draft-status'), photoTemplate: $('#photo-template'), appVersion: $('#app-version'),
@@ -445,6 +446,7 @@ elements.description.addEventListener('input', () => { elements.descriptionCount
 elements.tagInput.addEventListener('keydown', (event) => { if (event.key === 'Enter' || event.key === ',') { event.preventDefault(); addTag(elements.tagInput.value); } });
 elements.tagInput.addEventListener('blur', () => addTag(elements.tagInput.value));
 elements.dropZone.addEventListener('click', () => elements.fileInput.click());
+elements.addMore.addEventListener('click', () => elements.fileInput.click());
 elements.fileInput.addEventListener('change', () => { addFiles(elements.fileInput.files); elements.fileInput.value = ''; });
 ['dragenter', 'dragover'].forEach((name) => elements.dropZone.addEventListener(name, (event) => { event.preventDefault(); elements.dropZone.classList.add('dragging'); }));
 ['dragleave', 'drop'].forEach((name) => elements.dropZone.addEventListener(name, (event) => { event.preventDefault(); elements.dropZone.classList.remove('dragging'); }));
