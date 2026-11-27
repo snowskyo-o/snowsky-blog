@@ -1,0 +1,39 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "gallery-api-test",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-26",
+  "observability": {
+    "enabled": true
+  },
+  "ratelimits": [
+    {
+      "name": "LOGIN_RATE_LIMITER",
+      "namespace_id": "1001",
+      "simple": { "limit": 10, "period": 60 }
+    },
+    {
+      "name": "UPLOAD_RATE_LIMITER",
+      "namespace_id": "1002",
+      "simple": { "limit": 150, "period": 60 }
+    },
+    {
+      "name": "BATCH_RATE_LIMITER",
+      "namespace_id": "1003",
+      "simple": { "limit": 10, "period": 60 }
+    }
+  ],
+  "vars": {
+    "QINIU_BUCKET": "snowsky-blog",
+    // 七牛测试域名不支持 HTTPS，仅用于上传链路联调；正式发布前必须替换为自定义 HTTPS 域名。
+    "QINIU_DOMAIN": "http://tp35stvo2.hn-bkt.clouddn.com",
+    "QINIU_UPLOAD_URL": "https://up-z2.qiniup.com",
+    "GITHUB_OWNER": "snowskyo-o",
+    "GITHUB_REPO": "snowsky-blog",
+    "GITHUB_RELEASE_REPO": "snowsky-blog",
+    "GITHUB_TOKEN_EXPIRES_AT": "2027-11-27",
+    "GITHUB_BRANCH": "main",
+    "GALLERY_DATA_PATH": "source/gallery/gallery-data.json",
+    "ADMIN_APP_ORIGIN": "http://localhost:1420,http://tauri.localhost"
+  }
+}

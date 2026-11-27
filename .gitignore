@@ -6,3 +6,7 @@ db.json
 .DS_Store
 Thumbs.db
 *.log
+.dev.vars
+.wrangler/
+dist/
+target/

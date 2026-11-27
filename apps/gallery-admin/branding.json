@@ -1,0 +1,9 @@
+{
+  "productName": "Snowsky 图片发布",
+  "brandName": "Snowsky",
+  "brandCaption": "图片发布",
+  "windowTitle": "Snowsky 图片发布",
+  "shortDescription": "Snowsky 博客图片集发布工具",
+  "longDescription": "创建图片批次，将照片上传到七牛云，并更新 Snowsky 博客图片集。",
+  "iconSource": "icon.svg"
+}

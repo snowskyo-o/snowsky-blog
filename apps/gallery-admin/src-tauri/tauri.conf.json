@@ -1,0 +1,61 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Snowsky 图片发布",
+  "version": "0.1.0",
+  "identifier": "com.snowsky.gallery",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Snowsky 图片发布",
+        "width": 1180,
+        "height": 800,
+        "minWidth": 920,
+        "minHeight": 650,
+        "center": true,
+        "resizable": true,
+        "fullscreen": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self' customprotocol: asset:; connect-src ipc: http://ipc.localhost https:; img-src 'self' asset: http://asset.localhost blob: data: https:; style-src 'self' 'unsafe-inline'; script-src 'self'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "createUpdaterArtifacts": true,
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "category": "Utility",
+    "shortDescription": "Snowsky 博客图片集发布工具",
+    "longDescription": "创建图片批次，将照片上传到七牛云，并更新 Snowsky 博客图片集。",
+    "android": {
+      "minSdkVersion": 24
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEI0QUVBNzE0OEJCMzFFRDMKUldUVEhyT0xGS2V1dFAvSm1WS29pM0FBK2k5ZjN4bisxWmIwOVRQaE9EZ3dFRDVxTWlFM3NTZE0K",
+      "endpoints": [
+        "https://gallery-api-test.1430040633.workers.dev/updates/latest/windows/x86_64/{{current_version}}"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  }
+}

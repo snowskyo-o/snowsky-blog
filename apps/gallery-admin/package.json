@@ -1,0 +1,32 @@
+{
+  "name": "snowsky-gallery-admin",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 1420",
+    "build": "vite build",
+    "preview": "vite preview",
+    "branding:apply": "node scripts/apply-branding.mjs",
+    "branding:apply:icons": "node scripts/apply-branding.mjs --icons",
+    "version:set": "node scripts/set-version.mjs",
+    "release:validate": "node scripts/validate-release.mjs",
+    "tauri": "tauri",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build",
+    "android:init": "tauri android init",
+    "android:dev": "tauri android dev",
+    "android:build": "tauri android build --apk --split-per-abi --target aarch64",
+    "android:build:test": "tauri android build --debug --apk --target aarch64"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.9.1",
+    "@tauri-apps/plugin-opener": "^2.7.3",
+    "@tauri-apps/plugin-process": "^2.4.0",
+    "@tauri-apps/plugin-updater": "^2.14.1"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.9.5",
+    "vite": "^7.2.4"
+  }
+}

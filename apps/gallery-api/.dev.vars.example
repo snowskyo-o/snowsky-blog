@@ -1,0 +1,5 @@
+QINIU_ACCESS_KEY="replace-me"
+QINIU_SECRET_KEY="replace-me"
+GITHUB_TOKEN="replace-me"
+ADMIN_PASSWORD_HASH="pbkdf2$100000$replace-salt$replace-hash"
+SESSION_SECRET="replace-with-a-long-random-value"

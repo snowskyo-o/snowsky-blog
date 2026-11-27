@@ -227,3 +227,11 @@ default_post_cover: /img/backgrounds/秒速5厘米.jpg
 只支持直接放在所选文件夹中的 JPG、PNG、WebP、GIF 和 AVIF 文件，不会递归扫描子文件夹。描述可留空；标签使用英文逗号或中文逗号分隔。每次命令对应一个批次，因此该批中的图片共享同一时间、描述和标签。
 
 目前图片由 Hexo 一起发布到 GitHub Pages，不需要七牛密钥或后端。后续绑定正式的 HTTPS 图片域名后，可以再把图片地址迁移到七牛；不要把七牛密钥放进前端或公开仓库。
+
+## 图片发布工具（开发中）
+
+仓库已加入 `apps/gallery-admin` 和 `apps/gallery-api`：前者是使用 Tauri 打包的私人图片发布程序，可生成 Windows EXE 和 Android APK；后者是部署在 Cloudflare Workers 的私人管理接口。公开博客不包含上传入口。照片由应用直传七牛云，Worker 不转发图片文件；发布完成后 Worker 更新本仓库的 `source/gallery/gallery-data.json`，由现有部署流程刷新博客。
+
+- 管理端说明：[`apps/gallery-admin/README.md`](apps/gallery-admin/README.md)
+- Worker 说明：[`apps/gallery-api/README.md`](apps/gallery-api/README.md)
+- 完整账号、密码、云服务参数及 Android 签名配置：[`docs/gallery-publisher-setup.md`](docs/gallery-publisher-setup.md)

@@ -12,6 +12,19 @@
   const nextButton = document.getElementById('gallery-next');
   let activePhotos = [];
   let activePhotoIndex = 0;
+
+  function supportsQiniuTransform(src) {
+    if (!/^https:\/\//i.test(src) || /\.gif(?:$|\?)/i.test(src) || /(?:\?|&)imageView2\//i.test(src)) return false;
+    try { return new URL(src).pathname.startsWith('/gallery/'); } catch { return false; }
+  }
+
+  function optimizedImageUrl(src, variant = 'wall', requestedWidth = 0) {
+    if (!supportsQiniuTransform(src)) return src;
+    const separator = src.includes('?') ? '&' : '?';
+    if (variant === 'lightbox') return `${src}${separator}imageView2/2/w/2560/q/88/format/webp/ignore-error/1`;
+    const width = requestedWidth || (window.innerWidth <= 640 ? 720 : 1200);
+    return `${src}${separator}imageView2/2/w/${width}/q/80/format/webp/ignore-error/1`;
+  }
   let selectedTag = '';
   const initialDayCount = 3;
   const dayLoadBatchSize = 10;
@@ -117,7 +130,7 @@
     lightboxImage.classList.add('is-loading');
     lightboxImage.onload = () => lightboxImage.classList.remove('is-loading');
     lightboxImage.onerror = () => lightboxImage.classList.remove('is-loading');
-    lightboxImage.src = photo.image.src;
+    lightboxImage.src = optimizedImageUrl(photo.image.src, 'lightbox');
     lightboxImage.alt = photo.image.alt;
     if (lightboxImage.complete) lightboxImage.classList.remove('is-loading');
     lightboxCounter.textContent = `${activePhotoIndex + 1} / ${activePhotos.length}`;
@@ -130,7 +143,7 @@
       const nextIndex = (activePhotoIndex + 1) % activePhotos.length;
       [previousIndex, nextIndex].forEach((index) => {
         const preload = new Image();
-        preload.src = activePhotos[index].image.src;
+        preload.src = optimizedImageUrl(activePhotos[index].image.src, 'lightbox');
       });
     }
   }
@@ -203,7 +216,11 @@
       );
 
       const image = element('img');
-      image.src = photo.image.src;
+      image.src = optimizedImageUrl(photo.image.src, 'wall');
+      if (supportsQiniuTransform(photo.image.src)) {
+        image.srcset = `${optimizedImageUrl(photo.image.src, 'wall', 720)} 720w, ${optimizedImageUrl(photo.image.src, 'wall', 1200)} 1200w`;
+        image.sizes = '(max-width: 640px) 46vw, (max-width: 1200px) 30vw, 280px';
+      }
       image.alt = photo.image.alt;
       image.loading = 'lazy';
       image.decoding = 'async';

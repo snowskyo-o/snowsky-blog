@@ -8,7 +8,10 @@
     "deploy": "hexo deploy",
     "server": "hexo server",
     "gallery:import": "node tools/import-gallery.js",
-    "test:gallery": "node --test test/import-gallery.test.js"
+    "test:gallery": "node --test test/import-gallery.test.js",
+    "gallery:admin": "npm run tauri:dev --prefix apps/gallery-admin",
+    "gallery:admin:web": "npm run dev --prefix apps/gallery-admin",
+    "test:gallery-api": "node --test apps/gallery-api/test/security.test.js apps/gallery-api/test/index.test.js"
   },
   "hexo": {
     "version": "7.3.0"
