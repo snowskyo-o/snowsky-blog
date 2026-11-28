@@ -29,9 +29,31 @@ fn quit_app(app: &tauri::AppHandle) {
     app.exit(0);
 }
 
+#[cfg(target_os = "windows")]
+#[tauri::command]
+fn get_system_proxy_enabled() -> Option<bool> {
+    let hkcu = winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER);
+    let settings = hkcu
+        .open_subkey("Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings")
+        .ok()?;
+    let enabled: u32 = settings.get_value("ProxyEnable").unwrap_or(0);
+    if enabled != 0 {
+        return Some(true);
+    }
+    let pac: String = settings.get_value("AutoConfigURL").unwrap_or_default();
+    Some(!pac.is_empty())
+}
+
+#[cfg(not(target_os = "windows"))]
+#[tauri::command]
+fn get_system_proxy_enabled() -> Option<bool> {
+    None
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default()
+        .invoke_handler(tauri::generate_handler![get_system_proxy_enabled])
         .plugin(tauri_plugin_opener::init());
     #[cfg(desktop)]
     let builder = builder

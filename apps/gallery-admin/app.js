@@ -1,4 +1,5 @@
 import { getVersion } from '@tauri-apps/api/app';
+import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { relaunch } from '@tauri-apps/plugin-process';
@@ -13,6 +14,8 @@ const $ = (selector) => document.querySelector(selector);
 const elements = {
   loginView: $('#login-view'), workspace: $('#workspace'), loginForm: $('#login-form'), password: $('#password'),
   avatarButton: $('#avatar-button'), avatarMenu: $('#avatar-menu'), menuDivider: $('#menu-divider'),
+  mobileAvatarBtn: $('#mobile-avatar-btn'), mobileAvatarMenu: $('#mobile-avatar-menu'),
+  mobileMenuDivider: $('#mobile-menu-divider'), mobileSettingsBtn: $('#mobile-settings-btn'), mobileLogoutBtn: $('#mobile-logout-btn'),
   loginMessage: $('#login-message'), connection: $('#connection'), settingsButton: $('#settings-button'),
   settingsDialog: $('#settings-dialog'), apiUrl: $('#api-url'), testApi: $('#test-api'), saveSettings: $('#save-settings'),
   settingsMessage: $('#settings-message'), logout: $('#logout-button'), date: $('#batch-date'), time: $('#batch-time'),
@@ -42,7 +45,7 @@ const state = {
   apiUrl: localStorage.getItem('galleryApiUrl') || '',
   token: loadSavedSession(),
   tags: [], photos: [], publishing: false, batchId: '', appVersion: '0.1.0',
-  availableUpdate: null, dateMode: 'now', githubTokenExpiresAt: localStorage.getItem('galleryTokenExpiresAt') || ''
+  availableUpdate: null, dateMode: 'now', connectionStatus: 'pending', githubTokenExpiresAt: localStorage.getItem('galleryTokenExpiresAt') || ''
 };
 
 document.title = branding.windowTitle;
@@ -86,6 +89,8 @@ function refreshBadge() {
   const badge = Boolean(state.availableUpdate) || urgent;
   elements.avatarButton.classList.toggle('has-update', badge);
   elements.settingsButton.classList.toggle('has-update', badge);
+  elements.mobileAvatarBtn?.classList.toggle('has-update', badge);
+  elements.mobileSettingsBtn?.classList.toggle('has-update', badge);
   elements.avatarButton.title = state.availableUpdate ? '发现新版本' : urgent ? '发布授权需要续期' : '打开菜单';
 }
 
@@ -166,7 +171,7 @@ async function checkForUpdates(showResult = true) {
       if (!response.ok) throw new Error(result.error || `检查失败（${response.status}）`);
       state.availableUpdate = { kind: 'android', ...result };
       elements.updateButton.textContent = '下载更新';
-      elements.updateStatus.textContent = `发现 ${result.version} · 点击后由系统确认安装`;
+      elements.updateStatus.textContent = `发现 ${result.version}`;
     } else {
       const update = await check();
       if (!update) {
@@ -177,7 +182,7 @@ async function checkForUpdates(showResult = true) {
       }
       state.availableUpdate = { kind: 'desktop', update };
       elements.updateButton.textContent = '安装更新';
-      elements.updateStatus.textContent = `发现 ${update.version} · ${update.body || '准备就绪'}`;
+      elements.updateStatus.textContent = `发现 ${update.version}`;
     }
   } catch (error) {
     if (showResult) elements.updateStatus.textContent = `检查失败：${error.message}`;
@@ -211,7 +216,13 @@ async function installAvailableUpdate() {
 async function api(path, options = {}) {
   const headers = { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...options.headers };
   if (state.token) headers.Authorization = `Bearer ${state.token}`;
-  const response = await fetch(`${normalizedApiUrl()}${path}`, { ...options, headers });
+  let response;
+  try {
+    response = await fetch(`${normalizedApiUrl()}${path}`, { ...options, headers });
+  } catch (error) {
+    if (!preview.length && path !== '/health') markConnectionLost();
+    throw error;
+  }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     if (response.status === 401 && path !== '/auth/login') logout();
@@ -220,13 +231,33 @@ async function api(path, options = {}) {
   return data;
 }
 
+function updateActionAvailability() {
+  const offline = state.connectionStatus === 'offline';
+  const loginButton = elements.loginForm?.querySelector('button[type="submit"]');
+  if (loginButton) {
+    loginButton.disabled = offline;
+    const hint = loginButton.querySelector('small');
+    if (hint) hint.textContent = offline ? '网络未连接，等待恢复…' : 'ENTER PRIVATE STUDIO';
+  }
+  updateSummary();
+}
+
 function setConnectionState(status, label) {
+  state.connectionStatus = status;
   elements.connection.className = `connection ${status}`;
   elements.connection.title = label;
   elements.connection.setAttribute('aria-label', label);
+  updateActionAvailability();
 }
 
+function markConnectionLost() {
+  if (state.connectionStatus !== 'offline') setConnectionState('offline', '连接断开，等待恢复');
+  scheduleReconnect();
+}
+
+let lastHealthCheckAt = 0;
 async function checkConnection(showMessage = false) {
+  lastHealthCheckAt = Date.now();
   if (!normalizedApiUrl()) {
     setConnectionState('offline', '尚未配置');
     if (showMessage) setMessage(elements.settingsMessage, '请先填写服务地址');
@@ -250,10 +281,13 @@ async function checkConnection(showMessage = false) {
 }
 
 function showWorkspace() {
+  document.documentElement.classList.toggle('authed', Boolean(state.token));
   elements.loginView.classList.toggle('hidden', Boolean(state.token));
   elements.workspace.classList.toggle('hidden', !state.token);
   elements.logout.classList.toggle('hidden', !state.token);
   elements.menuDivider.classList.toggle('hidden', !state.token);
+  elements.mobileLogoutBtn?.classList.toggle('hidden', !state.token);
+  elements.mobileMenuDivider?.classList.toggle('hidden', !state.token);
 }
 
 function logout() {
@@ -364,9 +398,10 @@ function addTag(value) {
 
 function updateSummary() {
   const count = state.photos.length;
+  const offline = state.connectionStatus === 'offline';
   elements.photoTotal.textContent = String(count).padStart(2, '0');
-  elements.publishSummary.textContent = count ? `准备发布 ${count} 张照片` : '尚未选择照片';
-  elements.publishButton.disabled = !count || state.publishing || !elements.date.value;
+  elements.publishSummary.textContent = offline ? '网络未连接，等待恢复…' : count ? `准备发布 ${count} 张照片` : '尚未选择照片';
+  elements.publishButton.disabled = !count || state.publishing || !elements.date.value || offline;
 }
 
 function revokePhoto(photo) {
@@ -492,8 +527,8 @@ function uploadToQiniu(photo, credentials) {
       try { detail = JSON.parse(request.responseText).error || ''; } catch { detail = request.responseText?.slice(0, 120) || ''; }
       reject(new Error(`图片上传失败（${request.status}）${detail ? `：${detail}` : ''}`));
     });
-    request.addEventListener('error', () => reject(new Error('图片上传时网络连接失败')));
-    request.addEventListener('timeout', () => reject(new Error('图片上传超时，请检查网络后重试')));
+    request.addEventListener('error', () => { if (!preview.length) markConnectionLost(); reject(new Error('图片上传时网络连接失败')); });
+    request.addEventListener('timeout', () => { if (!preview.length) markConnectionLost(); reject(new Error('图片上传超时，请检查网络后重试')); });
     request.send(data);
   });
 }
@@ -554,13 +589,63 @@ function setMenuOpen(open) {
   if (chevron) chevron.title = open ? '收起菜单' : '展开菜单';
 }
 
+function isMobileLayout() {
+  return window.innerWidth <= 780;
+}
+
+function setMobileMenuOpen(open) {
+  if (!elements.mobileAvatarMenu) return;
+  elements.mobileAvatarMenu.classList.toggle('open', open);
+  elements.mobileAvatarMenu.querySelector('.menu-items')?.setAttribute('aria-hidden', String(!open));
+  elements.mobileAvatarBtn?.setAttribute('aria-expanded', String(open));
+}
+
 function toggleMenu(event) {
   event.stopPropagation();
   setMenuOpen(!elements.avatarMenu.classList.contains('open'));
 }
 
+function toggleMobileMenu(event) {
+  event.stopPropagation();
+  setMobileMenuOpen(!elements.mobileAvatarMenu.classList.contains('open'));
+}
+
 elements.avatarButton.addEventListener('click', toggleMenu);
 document.querySelector('#menu-chevron')?.addEventListener('click', toggleMenu);
+elements.mobileAvatarBtn?.addEventListener('click', toggleMobileMenu);
+document.querySelector('#mobile-menu-chevron')?.addEventListener('click', toggleMobileMenu);
+elements.mobileSettingsBtn?.addEventListener('click', () => { setMobileMenuOpen(false); elements.settingsButton.click(); });
+elements.mobileLogoutBtn?.addEventListener('click', () => { setMobileMenuOpen(false); logout(); });
+document.querySelector('#mobile-login-settings')?.addEventListener('click', () => elements.settingsButton.click());
+document.addEventListener('click', (event) => {
+  if (elements.mobileAvatarMenu?.classList.contains('open') && !event.target.closest('.mobile-avatar-wrap')) setMobileMenuOpen(false);
+});
+
+let touchStartX = 0;
+let touchStartY = 0;
+document.addEventListener('touchstart', (event) => {
+  if (!isMobileLayout() || event.touches.length !== 1) return;
+  const tag = event.target.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA') { touchStartX = 0; return; }
+  touchStartX = event.touches[0].clientX;
+  touchStartY = event.touches[0].clientY;
+}, { passive: true });
+document.addEventListener('touchend', (event) => {
+  if (!isMobileLayout() || !touchStartX || event.changedTouches.length !== 1) return;
+  const dx = event.changedTouches[0].clientX - touchStartX;
+  const dy = event.changedTouches[0].clientY - touchStartY;
+  touchStartX = 0;
+  if (state.token && Math.abs(dy) >= 48 && Math.abs(dy) > Math.abs(dx) * 1.3) {
+    const details = document.querySelector('.details-panel');
+    if (dy < 0 && !elements.workspace.classList.contains('show-details')) {
+      elements.workspace.classList.add('show-details');
+    } else if (dy > 0 && elements.workspace.classList.contains('show-details') && (!details || details.scrollTop <= 4)) {
+      elements.workspace.classList.remove('show-details');
+    }
+  }
+}, { passive: true });
+document.querySelector('#mobile-to-details')?.addEventListener('click', () => elements.workspace.classList.add('show-details'));
+document.querySelector('#mobile-to-photos')?.addEventListener('click', () => elements.workspace.classList.remove('show-details'));
 document.addEventListener('click', (event) => {
   if (elements.avatarMenu.classList.contains('open') && !event.target.closest('.avatar-menu-wrap')) setMenuOpen(false);
 });
@@ -590,34 +675,72 @@ document.querySelector('#mode-now').addEventListener('click', () => setDateMode(
 document.querySelector('#mode-custom').addEventListener('click', () => setDateMode('custom'));
 
 const now = localDateTimeParts(); elements.date.value = now.date; elements.time.value = now.time;
-elements.apiUrl.value = state.apiUrl; showWorkspace(); restoreDraft(); loadAppVersion();
+elements.apiUrl.value = state.apiUrl; showWorkspace(); if (!preview.length) restoreDraft(); loadAppVersion();
 let updateCheckedAfterOnline = false;
 let reconnectTimer = null;
+let reconnectAttempts = 0;
 let reconnecting = false;
 
+function stopReconnect() {
+  clearTimeout(reconnectTimer);
+  reconnectTimer = null;
+}
+
+function scheduleReconnect() {
+  if (preview.length || document.hidden || !normalizedApiUrl() || state.connectionStatus !== 'offline') return;
+  if (reconnectTimer) return;
+  const delay = reconnectAttempts < 20 ? 3000 : 10000;
+  reconnectTimer = setTimeout(() => {
+    reconnectTimer = null;
+    reconnectAttempts += 1;
+    autoReconnect();
+  }, delay);
+}
+
 async function autoReconnect() {
-  if (reconnecting || !normalizedApiUrl()) return;
+  if (reconnecting || !normalizedApiUrl() || preview.length) return;
   reconnecting = true;
+  stopReconnect();
   try {
     const online = await checkConnection();
     if (online) {
-      clearInterval(reconnectTimer);
-      reconnectTimer = null;
+      reconnectAttempts = 0;
       if (state.token && !updateCheckedAfterOnline) {
         updateCheckedAfterOnline = true;
         setTimeout(() => autoCheckForUpdates(), 800);
       }
-    } else if (!reconnectTimer) {
-      reconnectTimer = setInterval(autoReconnect, 5000);
+    } else {
+      scheduleReconnect();
     }
   } finally {
     reconnecting = false;
   }
 }
 
-window.addEventListener('online', autoReconnect);
-window.addEventListener('focus', () => { if (!preview.length && elements.connection.classList.contains('offline')) autoReconnect(); });
-document.addEventListener('visibilitychange', () => { if (!preview.length && !document.hidden && elements.connection.classList.contains('offline')) autoReconnect(); });
+window.addEventListener('offline', () => { if (!preview.length) markConnectionLost(); });
+window.addEventListener('online', () => { if (!preview.length) autoReconnect(); });
+window.addEventListener('focus', () => {
+  if (preview.length) return;
+  if (state.connectionStatus === 'offline' || Date.now() - lastHealthCheckAt > 5000) autoReconnect();
+});
+document.addEventListener('visibilitychange', () => {
+  if (preview.length) return;
+  if (document.hidden) { stopReconnect(); return; }
+  if (state.connectionStatus === 'offline' || Date.now() - lastHealthCheckAt > 5000) autoReconnect();
+});
+
+if (!isAndroid() && '__TAURI_INTERNALS__' in window && !preview.length) {
+  let lastSystemProxy = null;
+  setInterval(async () => {
+    if (document.hidden) return;
+    try {
+      const proxyEnabled = await invoke('get_system_proxy_enabled');
+      if (proxyEnabled === null) return;
+      if (lastSystemProxy !== null && proxyEnabled !== lastSystemProxy) autoReconnect();
+      lastSystemProxy = proxyEnabled;
+    } catch { /* ignore */ }
+  }, 2000);
+}
 document.documentElement.classList.toggle('desktop-window', !isAndroid() && ('__TAURI_INTERNALS__' in window || import.meta.env.DEV));
 document.querySelector('#win-min')?.addEventListener('click', () => { try { getCurrentWindow().minimize(); } catch { /* 浏览器预览忽略 */ } });
 document.querySelector('#win-close')?.addEventListener('click', () => { try { getCurrentWindow().close(); } catch { /* 浏览器预览忽略 */ } });
@@ -631,6 +754,15 @@ if (preview.length) {
   if (preview.includes('update')) state.availableUpdate = { kind: 'preview' };
   if (preview.includes('online')) setConnectionState('online', '服务正常');
   else if (preview.includes('offline')) setConnectionState('offline', '连接失败');
+  if (preview.includes('photos')) {
+    const colors = ['#b9adff', '#ffcd5d', '#ff8cb3', '#69c8a7', '#9bb7ff', '#f4a261'];
+    state.photos = colors.map((c, i) => ({
+      id: `preview-${i + 1}`, file: { name: `photo-0${i + 1}.jpg`, size: 1200000 + i * 300000 }, name: `photo-0${i + 1}.jpg`, alt: `示例照片 0${i + 1}`, size: 1200000 + i * 300000,
+      src: `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 300"><rect width="240" height="300" fill="${c}"/><circle cx="120" cy="130" r="44" fill="#fff" opacity=".35"/></svg>`)}`,
+      status: 'pending', progress: 0, error: ''
+    }));
+    renderPhotos();
+  }
   showWorkspace(); renderTokenExpiry(); renderRecentTags();
   if (preview.includes('dialog')) showTokenToast('expired');
 }
