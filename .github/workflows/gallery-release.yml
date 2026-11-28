@@ -87,11 +87,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $files = Get-ChildItem -Path "src-tauri/target/release/bundle/nsis" -File |
-            Where-Object { $_.Name -match '\.(exe|sig)$' }
-          if (-not $files) { throw "Windows installer artifacts were not generated" }
-          foreach ($file in $files) {
-            gh release upload $env:GITHUB_REF_NAME $file.FullName --repo $env:GITHUB_REPOSITORY --clobber
+          $exe = Get-ChildItem -Path "src-tauri/target/release/bundle/nsis" -File -Filter "*.exe" | Select-Object -First 1
+          if (-not $exe) { throw "Windows installer artifacts were not generated" }
+          $sig = Get-Item "$($exe.FullName).sig" -ErrorAction SilentlyContinue
+          $outExe = Join-Path $exe.DirectoryName "AnileVlog-x64-setup.exe"
+          Copy-Item $exe.FullName $outExe -Force
+          gh release upload $env:GITHUB_REF_NAME $outExe --repo $env:GITHUB_REPOSITORY --clobber
+          if ($sig) {
+            $outSig = "$outExe.sig"
+            Copy-Item $sig.FullName $outSig -Force
+            gh release upload $env:GITHUB_REF_NAME $outSig --repo $env:GITHUB_REPOSITORY --clobber
           }
 
   android:
@@ -152,13 +157,13 @@ jobs:
       - name: Rename APK
         run: >-
           cp src-tauri/gen/android/app/build/outputs/apk/arm64/release/app-arm64-release.apk
-          "gallery-admin-android-arm64-${GITHUB_REF_NAME}.apk"
+          "AnileVlog.apk"
 
       - name: Upload Android APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: >-
           gh release upload "${GITHUB_REF_NAME}"
-          "gallery-admin-android-arm64-${GITHUB_REF_NAME}.apk"
+          "AnileVlog.apk"
           --repo "${GITHUB_REPOSITORY}"
           --clobber

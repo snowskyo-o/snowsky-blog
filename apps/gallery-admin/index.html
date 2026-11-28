@@ -109,7 +109,17 @@
             <strong class="mobile-only-text">轻点打开相册选图</strong>
             <small>JPG、PNG、WEBP、GIF、AVIF · 最多 100 张</small>
           </button>
-          <div class="photo-list" id="photo-list"></div>
+          <div class="photo-list-wrap">
+            <div class="photo-list" id="photo-list"></div>
+            <div class="photo-scroll-nav" id="photo-scroll-nav" aria-label="图片集上下滚动">
+              <button class="photo-scroll-btn" id="photo-scroll-up" type="button" aria-label="向上滚动" title="向上滚动">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>
+              </button>
+              <button class="photo-scroll-btn" id="photo-scroll-down" type="button" aria-label="向下滚动" title="向下滚动">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
+            </div>
+          </div>
           <p class="form-message publish-message" id="publish-message" role="status"></p>
           <button class="mobile-page-btn down" id="mobile-to-details" type="button" aria-label="下一页">
             <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/><polyline points="6 4 12 10 18 4" opacity=".42"/></svg>
