@@ -596,6 +596,8 @@ html { scrollbar-width: thin; scrollbar-color: rgba(115,103,240,.24) transparent
 }
 @media (max-width: 780px) {
   .brand-sep { margin: 0; }
+  .brand.brand-cluster { margin-left: auto; flex-direction: row-reverse; }
+  .mobile-login-settings { order: -1; margin-right: auto; }
 }
 
 
@@ -604,7 +606,8 @@ html { scrollbar-width: thin; scrollbar-color: rgba(115,103,240,.24) transparent
 .photo-scroll-nav { display: none; }
 
 @media (min-width: 781px) {
-  .app-shell { padding: 12px 40px 10px; }
+  html, body { height: 100%; overflow: hidden; }
+  .app-shell { padding: 8px 40px 10px; }
   .login-view { min-height: calc(100vh - 108px); gap: 56px; padding: 16px 12px 32px; }
   .login-intro h1 { margin-top: 16px; font-size: clamp(3.4rem, 6vw, 5.2rem); }
   .intro-copy { margin-top: 20px; font-size: 13px; line-height: 1.8; }
@@ -656,7 +659,7 @@ html { scrollbar-width: thin; scrollbar-color: rgba(115,103,240,.24) transparent
   .date-field { margin-top: 6px; }
   .date-field input { height: 34px; font-size: 13px; }
   .tag-editor { min-height: 34px; padding: 3px 0; }
-  .description-field textarea { min-height: 58px; font-size: 12px; line-height: 1.65; }
+  .description-field textarea { height: 60px; min-height: 60px; max-height: 76px; resize: none; font-size: 12px; line-height: 1.65; }
   .publish-area { margin-top: 14px; }
   .primary-button { min-height: 54px; padding: 10px 18px; }
   .primary-button > b { width: 32px; height: 32px; font-size: 17px; }

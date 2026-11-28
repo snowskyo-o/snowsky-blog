@@ -1,6 +1,6 @@
 [package]
 name = "snowsky-gallery"
-version = "0.2.8"
+version = "0.2.9"
 description = "Snowsky 图片集发布工具"
 authors = ["Snowsky"]
 edition = "2021"

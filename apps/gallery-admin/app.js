@@ -190,7 +190,8 @@ async function checkForUpdates(showResult = true) {
       elements.updateStatus.textContent = `发现 ${update.version}`;
     }
   } catch (error) {
-    if (showResult) elements.updateStatus.textContent = `检查失败：${error.message}`;
+    const detail = error?.message || String(error || '未知错误');
+    if (showResult) elements.updateStatus.textContent = `检查失败：${detail}`;
     else elements.updateStatus.textContent = '暂未检查更新';
   } finally {
     elements.updateButton.disabled = false;
@@ -212,7 +213,8 @@ async function installAvailableUpdate() {
       await relaunch();
     }
   } catch (error) {
-    elements.updateStatus.textContent = `更新失败：${error.message}`;
+    const detail = error?.message || String(error || '未知错误');
+    elements.updateStatus.textContent = `更新失败：${detail}`;
   } finally {
     elements.updateButton.disabled = false;
   }
