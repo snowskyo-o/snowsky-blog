@@ -157,13 +157,13 @@ jobs:
       - name: Rename APK
         run: >-
           cp src-tauri/gen/android/app/build/outputs/apk/arm64/release/app-arm64-release.apk
-          "AnileVlog.apk"
+          "AnileVlog-android-arm64.apk"
 
       - name: Upload Android APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: >-
           gh release upload "${GITHUB_REF_NAME}"
-          "AnileVlog.apk"
+          "AnileVlog-android-arm64.apk"
           --repo "${GITHUB_REPOSITORY}"
           --clobber
