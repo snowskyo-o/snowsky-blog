@@ -612,20 +612,20 @@ html { scrollbar-width: thin; scrollbar-color: rgba(115,103,240,.24) transparent
   .login-panel h2 { font-size: 28px; }
   .network-note { margin: 18px 0; }
   .workspace { padding-top: 0; }
-  .workspace-hero { margin-bottom: 12px; }
-  .workspace-hero h1 { margin-top: 8px; font-size: clamp(2.5rem, 4.2vw, 3.6rem); line-height: .9; }
+  .workspace-hero { margin-bottom: 10px; }
+  .workspace-hero h1 { margin-top: 6px; font-size: clamp(2.4rem, 4vw, 3.4rem); line-height: .9; }
   .editor-grid { grid-template-columns: minmax(0, 1.38fr) minmax(290px, .62fr); gap: 36px; align-items: start; }
-  .selected-heading { min-height: 44px; }
+  .selected-heading { min-height: 42px; }
   .selected-heading strong { font-size: 20px; }
   .drop-zone {
-    min-height: 220px; margin-top: 6px; border-radius: 16px;
+    min-height: 256px; margin-top: 6px; border-radius: 16px;
     border: 1.5px dashed rgba(115,103,240,.28); background: rgba(255,255,255,.52);
   }
   .photo-list-wrap { position: relative; display: flex; align-items: center; gap: 10px; }
   .photo-list-wrap:has(.photo-list:empty) { display: none; }
   .photo-list:not(:empty) {
-    flex: 1; min-width: 0; height: 372px; overflow-y: auto; scroll-behavior: smooth;
-    grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: start; gap: 12px;
+    flex: 1; min-width: 0; height: 380px; overflow-y: auto; scroll-behavior: smooth;
+    grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: start; gap: 18px 12px;
     padding: 6px 4px 20px; border-bottom: 1px solid var(--line);
     scrollbar-width: none; -ms-overflow-style: none;
   }
@@ -644,17 +644,17 @@ html { scrollbar-width: thin; scrollbar-color: rgba(115,103,240,.24) transparent
   .photo-scroll-btn:disabled { opacity: .28; cursor: default; }
   .photo-scroll-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .details-panel { padding-left: 30px; }
-  .details-heading h2 { font-size: 25px; margin-top: 4px; }
-  .details-heading > span { font-size: 36px; }
-  .field-group { margin-top: 14px; }
+  .details-heading h2 { font-size: 24px; margin-top: 4px; }
+  .details-heading > span { font-size: 34px; }
+  .field-group { margin-top: 12px; }
   .field-title { margin-bottom: 6px; }
   .date-mode button { padding: 7px 0; font-size: 12px; }
-  .date-field { margin-top: 8px; }
-  .date-field input { height: 36px; font-size: 13px; }
-  .tag-editor { min-height: 36px; padding: 3px 0; }
-  .description-field textarea { min-height: 64px; font-size: 12px; line-height: 1.7; }
-  .publish-area { margin-top: 16px; }
-  .primary-button { min-height: 56px; padding: 11px 18px; }
+  .date-field { margin-top: 6px; }
+  .date-field input { height: 34px; font-size: 13px; }
+  .tag-editor { min-height: 34px; padding: 3px 0; }
+  .description-field textarea { min-height: 58px; font-size: 12px; line-height: 1.65; }
+  .publish-area { margin-top: 14px; }
+  .primary-button { min-height: 54px; padding: 10px 18px; }
   .primary-button > b { width: 32px; height: 32px; font-size: 17px; }
 }
 
