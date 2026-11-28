@@ -110,17 +110,22 @@ function renderTokenExpiry() {
 
 let noticeShown = false;
 let noticeTimer = null;
-function showTokenToast(level, days = tokenStatus().days) {
+function showFloatingNotice(titleText, bodyText, variant = 'warning') {
   const box = elements.tokenWarning;
   const title = document.createElement('strong');
   const text = document.createElement('small');
-  if (level === 'expired') { title.textContent = '发布授权已过期'; text.textContent = `已于 ${state.githubTokenExpiresAt} 过期，请续期后再发布。`; }
-  else { title.textContent = '发布授权即将到期'; text.textContent = `将于 ${state.githubTokenExpiresAt} 到期，剩余 ${days} 天，请提前续期。`; }
+  title.textContent = titleText;
+  text.textContent = bodyText;
   box.replaceChildren(title, text);
-  box.className = `token-warning ${level === 'warning' ? 'warning' : 'danger'}`;
+  box.className = `token-warning ${variant}`;
   requestAnimationFrame(() => box.classList.add('show'));
   clearTimeout(noticeTimer);
-  noticeTimer = setTimeout(() => box.classList.remove('show'), 5000);
+  noticeTimer = setTimeout(() => box.classList.remove('show'), 4500);
+}
+
+function showTokenToast(level, days = tokenStatus().days) {
+  if (level === 'expired') showFloatingNotice('发布授权已过期', `已于 ${state.githubTokenExpiresAt} 过期，请续期后再发布。`, 'danger');
+  else showFloatingNotice('发布授权即将到期', `将于 ${state.githubTokenExpiresAt} 到期，剩余 ${days} 天，请提前续期。`, level === 'warning' ? 'warning' : 'danger');
 }
 
 function maybeShowTokenNotice() {
@@ -434,6 +439,19 @@ function renderPhotos() {
     return item;
   }));
   updateSummary();
+  requestAnimationFrame(updatePhotoScrollNav);
+}
+
+function updatePhotoScrollNav() {
+  const nav = document.querySelector('#photo-scroll-nav');
+  const up = document.querySelector('#photo-scroll-up');
+  const down = document.querySelector('#photo-scroll-down');
+  if (!nav || !up || !down || !elements.photoList) return;
+  const list = elements.photoList;
+  const maxScroll = Math.max(0, list.scrollHeight - list.clientHeight);
+  nav.classList.toggle('hidden', state.photos.length === 0);
+  up.disabled = list.scrollTop <= 2;
+  down.disabled = maxScroll <= 4 || list.scrollTop >= maxScroll - 2;
 }
 
 function movePhoto(index, direction) {
@@ -557,7 +575,10 @@ async function publish() {
         images: state.photos.map((photo) => ({ src: photo.src, alt: photo.alt || '图片' }))
       })
     });
-    setMessage(elements.publishMessage, `发布成功${result.deployment?.commit ? ` · ${result.deployment.commit.slice(0, 7)}` : ''}`, true);
+    const commit = result.deployment?.commit ? result.deployment.commit.slice(0, 7) : '';
+    setMessage(elements.publishMessage);
+    showFloatingNotice('发布成功', commit ? `批次 ${commit} 已同步到图片集` : '照片已同步到图片集', 'success');
+    elements.workspace.classList.remove('show-details');
     state.photos.forEach(revokePhoto); state.photos = []; state.tags = []; state.batchId = ''; elements.description.value = '';
     elements.descriptionCount.textContent = '0'; renderTags(); renderPhotos(); await clearDraft();
   } catch (error) {
@@ -646,6 +667,10 @@ document.addEventListener('touchend', (event) => {
 }, { passive: true });
 document.querySelector('#mobile-to-details')?.addEventListener('click', () => elements.workspace.classList.add('show-details'));
 document.querySelector('#mobile-to-photos')?.addEventListener('click', () => elements.workspace.classList.remove('show-details'));
+document.querySelector('#photo-scroll-up')?.addEventListener('click', () => elements.photoList.scrollBy({ top: -220, behavior: 'smooth' }));
+document.querySelector('#photo-scroll-down')?.addEventListener('click', () => elements.photoList.scrollBy({ top: 220, behavior: 'smooth' }));
+elements.photoList.addEventListener('scroll', updatePhotoScrollNav, { passive: true });
+window.addEventListener('resize', updatePhotoScrollNav);
 document.addEventListener('click', (event) => {
   if (elements.avatarMenu.classList.contains('open') && !event.target.closest('.avatar-menu-wrap')) setMenuOpen(false);
 });
@@ -765,6 +790,7 @@ if (preview.length) {
   }
   showWorkspace(); renderTokenExpiry(); renderRecentTags();
   if (preview.includes('dialog')) showTokenToast('expired');
+  if (preview.includes('published')) showFloatingNotice('发布成功', '批次 acbe561 已同步到图片集', 'success');
 }
 document.addEventListener('paste', (event) => {
   if (!state.token || state.publishing) return;

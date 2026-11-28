@@ -224,8 +224,9 @@ html:not([data-theme="dark"]) #nav #menus a {
 }
 
 @media (max-width: 768px) {
-  html:not([data-theme="dark"]) #nav #menus {
-    background: rgba(255, 255, 255, 0.96);
+  html:not([data-theme="dark"]) #nav #menus,
+  html:not([data-theme="dark"]) #nav #toggle-menu {
+    background: transparent;
   }
 }
 
@@ -277,12 +278,16 @@ html:not([data-theme="dark"]) #nav #menus a {
 }
 
 .gallery-month {
-  margin: 1.4rem 0 2.5rem;
+  margin: 0.7rem 0 0.85rem;
+}
+
+.gallery-month[open] {
+  margin-bottom: 1.8rem;
 }
 
 .gallery-month-heading {
   margin: 0;
-  padding: 0.35rem 0 0.7rem;
+  padding: 0.3rem 0 0.45rem;
   font-size: 1.12rem;
   font-weight: 600;
   opacity: 0.82;
