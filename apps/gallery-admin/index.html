@@ -111,13 +111,12 @@
           </button>
           <div class="photo-list-wrap">
             <div class="photo-list" id="photo-list"></div>
-            <div class="photo-scroll-nav" id="photo-scroll-nav" aria-label="图片集上下滚动">
-              <button class="photo-scroll-btn" id="photo-scroll-up" type="button" aria-label="向上滚动" title="向上滚动">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>
-              </button>
-              <button class="photo-scroll-btn" id="photo-scroll-down" type="button" aria-label="向下滚动" title="向下滚动">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
-              </button>
+            <div class="photo-scroll-nav hidden" id="photo-scroll-nav" aria-label="图片集上下滚动">
+              <div class="photo-scroll-track" id="photo-scroll-track">
+                <button class="photo-scroll-mascot" id="photo-scroll-mascot" type="button" aria-label="点击或拖动上下滚动图片集" title="点击或拖动上下滚动">
+                  <img src="./scroll-mascot.gif" alt="" draggable="false">
+                </button>
+              </div>
             </div>
           </div>
           <p class="form-message publish-message" id="publish-message" role="status"></p>

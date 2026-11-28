@@ -1,6 +1,7 @@
 package com.snowsky.gallery
 
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -13,6 +14,9 @@ import com.luck.picture.lib.interfaces.OnResultCallbackListener
 import java.io.File
 
 class MainActivity : TauriActivity() {
+  private var boundWebView: WebView? = null
+  private var pickerChromeClient: WebChromeClient? = null
+
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
@@ -20,14 +24,26 @@ class MainActivity : TauriActivity() {
 
   override fun onWebViewCreate(webView: WebView) {
     super.onWebViewCreate(webView)
-    val defaultClient = webView.webChromeClient
-    webView.webChromeClient = object : WebChromeClient() {
+    boundWebView = webView
+    webView.post { attachImagePickerChromeClient(webView) }
+  }
+
+  override fun onResume() {
+    super.onResume()
+    boundWebView?.let { attachImagePickerChromeClient(it) }
+  }
+
+  private fun attachImagePickerChromeClient(webView: WebView) {
+    val current = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) webView.webChromeClient else null
+    if (current != null && current === pickerChromeClient) return
+    val defaultClient = current
+    val wrapper = object : WebChromeClient() {
       override fun onShowFileChooser(
         view: WebView,
         filePathCallback: ValueCallback<Array<Uri?>?>,
         fileChooserParams: FileChooserParams
       ): Boolean {
-        val acceptsImages = fileChooserParams.acceptTypes.any { it.startsWith("image/") }
+        val acceptsImages = fileChooserParams.acceptTypes.any { it.startsWith("image/", ignoreCase = true) }
         if (acceptsImages && !fileChooserParams.isCaptureEnabled) {
           PictureSelector.create(this@MainActivity)
             .openGallery(SelectMimeType.ofImage())
@@ -57,5 +73,7 @@ class MainActivity : TauriActivity() {
         defaultClient?.onProgressChanged(view, newProgress)
       }
     }
+    pickerChromeClient = wrapper
+    webView.webChromeClient = wrapper
   }
 }

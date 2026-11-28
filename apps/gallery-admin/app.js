@@ -442,16 +442,22 @@ function renderPhotos() {
   requestAnimationFrame(updatePhotoScrollNav);
 }
 
+let mascotDirection = 1;
 function updatePhotoScrollNav() {
   const nav = document.querySelector('#photo-scroll-nav');
-  const up = document.querySelector('#photo-scroll-up');
-  const down = document.querySelector('#photo-scroll-down');
-  if (!nav || !up || !down || !elements.photoList) return;
+  const track = document.querySelector('#photo-scroll-track');
+  const mascot = document.querySelector('#photo-scroll-mascot');
+  if (!nav || !track || !mascot || !elements.photoList) return;
   const list = elements.photoList;
   const maxScroll = Math.max(0, list.scrollHeight - list.clientHeight);
-  nav.classList.toggle('hidden', state.photos.length === 0);
-  up.disabled = list.scrollTop <= 2;
-  down.disabled = maxScroll <= 4 || list.scrollTop >= maxScroll - 2;
+  const show = state.photos.length > 0 && maxScroll > 4;
+  nav.classList.toggle('hidden', !show);
+  if (!show) return;
+  const maxOffset = Math.max(0, track.clientHeight - mascot.offsetHeight);
+  const ratio = Math.min(1, Math.max(0, list.scrollTop / maxScroll));
+  mascot.style.transform = `translateY(${Math.round(ratio * maxOffset)}px)`;
+  if (list.scrollTop <= 2) mascotDirection = 1;
+  else if (list.scrollTop >= maxScroll - 2) mascotDirection = -1;
 }
 
 function movePhoto(index, direction) {
@@ -667,8 +673,73 @@ document.addEventListener('touchend', (event) => {
 }, { passive: true });
 document.querySelector('#mobile-to-details')?.addEventListener('click', () => elements.workspace.classList.add('show-details'));
 document.querySelector('#mobile-to-photos')?.addEventListener('click', () => elements.workspace.classList.remove('show-details'));
-document.querySelector('#photo-scroll-up')?.addEventListener('click', () => elements.photoList.scrollBy({ top: -220, behavior: 'smooth' }));
-document.querySelector('#photo-scroll-down')?.addEventListener('click', () => elements.photoList.scrollBy({ top: 220, behavior: 'smooth' }));
+{
+  const track = document.querySelector('#photo-scroll-track');
+  const mascot = document.querySelector('#photo-scroll-mascot');
+  let dragStartY = 0;
+  let dragStartScroll = 0;
+  let dragMoved = false;
+  let draggingMascot = false;
+
+  mascot?.addEventListener('pointerdown', (event) => {
+    const list = elements.photoList;
+    if (!track || !list) return;
+    const maxScroll = Math.max(0, list.scrollHeight - list.clientHeight);
+    if (maxScroll <= 4) return;
+    draggingMascot = true;
+    dragMoved = false;
+    dragStartY = event.clientY;
+    dragStartScroll = list.scrollTop;
+    mascot.setPointerCapture(event.pointerId);
+    event.preventDefault();
+  });
+
+  mascot?.addEventListener('pointermove', (event) => {
+    if (!draggingMascot || !track || !elements.photoList) return;
+    const dy = event.clientY - dragStartY;
+    if (Math.abs(dy) > 4) {
+      dragMoved = true;
+      mascot.classList.add('dragging');
+      elements.photoList.style.scrollBehavior = 'auto';
+    }
+    if (!dragMoved) return;
+    const list = elements.photoList;
+    const maxOffset = Math.max(1, track.clientHeight - mascot.offsetHeight);
+    const maxScroll = Math.max(0, list.scrollHeight - list.clientHeight);
+    list.scrollTop = Math.min(maxScroll, Math.max(0, dragStartScroll + (dy / maxOffset) * maxScroll));
+  });
+
+  const endMascotDrag = (event) => {
+    if (!draggingMascot) return;
+    draggingMascot = false;
+    mascot?.classList.remove('dragging');
+    if (elements.photoList) elements.photoList.style.scrollBehavior = '';
+    if (!dragMoved && elements.photoList) {
+      const step = Math.max(160, Math.round(elements.photoList.clientHeight * 0.62));
+      elements.photoList.scrollBy({ top: mascotDirection * step, behavior: 'smooth' });
+    }
+    if (mascot?.hasPointerCapture(event.pointerId)) mascot.releasePointerCapture(event.pointerId);
+  };
+  mascot?.addEventListener('pointerup', endMascotDrag);
+  mascot?.addEventListener('pointercancel', endMascotDrag);
+
+  track?.addEventListener('click', (event) => {
+    if (event.target.closest('#photo-scroll-mascot') || !mascot || !elements.photoList) return;
+    const list = elements.photoList;
+    const maxOffset = Math.max(1, track.clientHeight - mascot.offsetHeight);
+    const maxScroll = Math.max(0, list.scrollHeight - list.clientHeight);
+    if (maxScroll <= 4) return;
+    const rect = track.getBoundingClientRect();
+    const ratio = Math.min(1, Math.max(0, (event.clientY - rect.top - mascot.offsetHeight / 2) / maxOffset));
+    list.scrollTo({ top: ratio * maxScroll, behavior: 'smooth' });
+  });
+
+  document.querySelector('#photo-scroll-nav')?.addEventListener('wheel', (event) => {
+    if (!elements.photoList) return;
+    event.preventDefault();
+    elements.photoList.scrollTop += event.deltaY;
+  }, { passive: false });
+}
 elements.photoList.addEventListener('scroll', updatePhotoScrollNav, { passive: true });
 window.addEventListener('resize', updatePhotoScrollNav);
 document.addEventListener('click', (event) => {
@@ -780,12 +851,15 @@ if (preview.length) {
   if (preview.includes('online')) setConnectionState('online', '服务正常');
   else if (preview.includes('offline')) setConnectionState('offline', '连接失败');
   if (preview.includes('photos')) {
-    const colors = ['#b9adff', '#ffcd5d', '#ff8cb3', '#69c8a7', '#9bb7ff', '#f4a261'];
-    state.photos = colors.map((c, i) => ({
-      id: `preview-${i + 1}`, file: { name: `photo-0${i + 1}.jpg`, size: 1200000 + i * 300000 }, name: `photo-0${i + 1}.jpg`, alt: `示例照片 0${i + 1}`, size: 1200000 + i * 300000,
-      src: `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 300"><rect width="240" height="300" fill="${c}"/><circle cx="120" cy="130" r="44" fill="#fff" opacity=".35"/></svg>`)}`,
-      status: 'pending', progress: 0, error: ''
-    }));
+    const colors = ['#b9adff', '#ffcd5d', '#ff8cb3', '#69c8a7', '#9bb7ff', '#f4a261', '#c7b8ff', '#ffd97d', '#ffa6c5', '#83d4b8', '#b0c7ff', '#f7b781'];
+    state.photos = colors.map((c, i) => {
+      const num = String(i + 1).padStart(2, '0');
+      const dataUrl = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 300"><rect width="240" height="300" fill="${c}"/><circle cx="120" cy="130" r="44" fill="#fff" opacity=".35"/></svg>`)}`;
+      return {
+        id: `preview-${i + 1}`, file: { name: `photo-${num}.jpg`, size: 1200000 + i * 300000 }, name: `photo-${num}.jpg`, alt: `示例照片 ${num}`, size: 1200000 + i * 300000,
+        preview: dataUrl, src: dataUrl, status: 'pending', progress: 0, error: ''
+      };
+    });
     renderPhotos();
   }
   showWorkspace(); renderTokenExpiry(); renderRecentTags();

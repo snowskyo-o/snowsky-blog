@@ -632,17 +632,21 @@ html { scrollbar-width: thin; scrollbar-color: rgba(115,103,240,.24) transparent
   .photo-list:not(:empty)::-webkit-scrollbar { width: 0; height: 0; display: none; }
   .photo-item { border-radius: 12px; }
   .photo-item:nth-child(3n + 2) { transform: translateY(10px); }
-  .photo-scroll-nav { display: flex; flex-direction: column; gap: 10px; flex: 0 0 auto; align-self: center; }
+  .photo-scroll-nav { display: flex; align-items: stretch; flex: 0 0 auto; height: 380px; padding: 6px 0; }
   .photo-scroll-nav.hidden { display: none; }
-  .photo-scroll-btn {
-    display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
-    border: 1px solid rgba(115,103,240,.24); background: rgba(255,255,255,.9);
-    color: var(--ink); box-shadow: 0 4px 12px rgba(46,40,64,.1);
-    transition: transform .16s ease, border-color .16s ease, color .16s ease, opacity .16s ease;
+  .photo-scroll-track { position: relative; width: 32px; height: 100%; cursor: pointer; }
+  .photo-scroll-mascot {
+    position: absolute; left: 0; top: 0; width: 32px; height: 32px; padding: 0;
+    border: 0; background: transparent; cursor: grab; user-select: none; touch-action: none;
+    will-change: transform;
   }
-  .photo-scroll-btn:hover:not(:disabled) { border-color: var(--primary-deep); color: var(--primary-deep); transform: scale(1.06); }
-  .photo-scroll-btn:disabled { opacity: .28; cursor: default; }
-  .photo-scroll-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .photo-scroll-mascot img {
+    width: 100%; height: 100%; object-fit: contain; pointer-events: none;
+    filter: drop-shadow(0 3px 8px rgba(46,40,64,.16)); transition: transform .16s ease;
+  }
+  .photo-scroll-mascot:hover img { transform: scale(1.08); }
+  .photo-scroll-mascot.dragging { cursor: grabbing; }
+  .photo-scroll-mascot.dragging img { transform: scale(1.04); }
   .details-panel { padding-left: 30px; }
   .details-heading h2 { font-size: 24px; margin-top: 4px; }
   .details-heading > span { font-size: 34px; }
