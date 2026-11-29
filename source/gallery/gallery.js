@@ -127,10 +127,21 @@
     const photo = activePhotos[activePhotoIndex];
     if (!photo) return;
 
+    const primarySrc = optimizedImageUrl(photo.image.src, 'lightbox');
+    const fallbackSrc = photo.image.src;
+    let triedFallback = false;
+
     lightboxImage.classList.add('is-loading');
     lightboxImage.onload = () => lightboxImage.classList.remove('is-loading');
-    lightboxImage.onerror = () => lightboxImage.classList.remove('is-loading');
-    lightboxImage.src = optimizedImageUrl(photo.image.src, 'lightbox');
+    lightboxImage.onerror = () => {
+      if (!triedFallback && fallbackSrc && lightboxImage.src !== fallbackSrc) {
+        triedFallback = true;
+        lightboxImage.src = fallbackSrc;
+        return;
+      }
+      lightboxImage.classList.remove('is-loading');
+    };
+    lightboxImage.src = primarySrc;
     lightboxImage.alt = photo.image.alt;
     if (lightboxImage.complete) lightboxImage.classList.remove('is-loading');
     lightboxCounter.textContent = `${activePhotoIndex + 1} / ${activePhotos.length}`;
@@ -157,17 +168,48 @@
     dialog.querySelector('.gallery-lightbox-stage')?.focus({ preventScroll: true });
   }
 
-  function appendBatch(dayElement, batch, showBatchNumber, dayPhotos, photoOffset) {
-    const batchPhotos = batch.images.map((image) => ({ batch, image }));
-    const indexedPhotos = batchPhotos.map((photo, index) => ({
-      photo,
-      dayIndex: photoOffset + index
-    }));
-    const displayedPhotos = dayPhotos.length > 8
-      ? indexedPhotos.filter((item) => item.dayIndex < 8)
-      : indexedPhotos;
-    if (!displayedPhotos.length) return;
+  function createPhotoTile(photo, dayIndex, dayPhotos, isOverflowTile, onExpand) {
+    const button = element(
+      'button',
+      isOverflowTile ? 'gallery-photo gallery-photo-more' : 'gallery-photo'
+    );
+    button.type = 'button';
+    button.setAttribute(
+      'aria-label',
+      isOverflowTile
+        ? `展开当天剩余 ${dayPhotos.length - 8} 张图片`
+        : `查看大图：${photo.image.alt}`
+    );
 
+    const image = element('img');
+    image.src = optimizedImageUrl(photo.image.src, 'wall');
+    if (supportsQiniuTransform(photo.image.src)) {
+      image.srcset = `${optimizedImageUrl(photo.image.src, 'wall', 720)} 720w, ${optimizedImageUrl(photo.image.src, 'wall', 1200)} 1200w`;
+      image.sizes = '(max-width: 640px) 46vw, (max-width: 1200px) 30vw, 280px';
+    }
+    image.alt = photo.image.alt;
+    image.loading = 'lazy';
+    image.decoding = 'async';
+    button.append(image);
+    if (isOverflowTile) {
+      const moreLabel = element('span', 'gallery-photo-more-label', `+${dayPhotos.length - 8} 张`);
+      button.append(moreLabel);
+      const handleExpand = () => {
+        button.classList.remove('gallery-photo-more');
+        moreLabel.remove();
+        button.setAttribute('aria-label', `查看大图：${photo.image.alt}`);
+        button.removeEventListener('click', handleExpand);
+        button.addEventListener('click', () => openLightbox(dayPhotos, dayIndex));
+        onExpand?.();
+      };
+      button.addEventListener('click', handleExpand);
+    } else {
+      button.addEventListener('click', () => openLightbox(dayPhotos, dayIndex));
+    }
+    return button;
+  }
+
+  function createBatchSection(batch, showBatchNumber, indexedPhotos, dayPhotos, onExpand) {
     const batchElement = element('section', 'gallery-batch');
     const metadata = element('header', 'gallery-batch-metadata');
     const metadataContent = element('div', 'gallery-batch-content');
@@ -201,39 +243,13 @@
     if (metadataContent.childElementCount) metadata.append(metadataContent);
 
     const wall = element('div', 'gallery-wall');
-    displayedPhotos.forEach(({ photo, dayIndex }) => {
+    indexedPhotos.forEach(({ photo, dayIndex }) => {
       const isOverflowTile = dayPhotos.length > 8 && dayIndex === 7;
-      const button = element(
-        'button',
-        isOverflowTile ? 'gallery-photo gallery-photo-more' : 'gallery-photo'
-      );
-      button.type = 'button';
-      button.setAttribute(
-        'aria-label',
-        isOverflowTile
-          ? `查看当天全部 ${dayPhotos.length} 张图片`
-          : `查看大图：${photo.image.alt}`
-      );
-
-      const image = element('img');
-      image.src = optimizedImageUrl(photo.image.src, 'wall');
-      if (supportsQiniuTransform(photo.image.src)) {
-        image.srcset = `${optimizedImageUrl(photo.image.src, 'wall', 720)} 720w, ${optimizedImageUrl(photo.image.src, 'wall', 1200)} 1200w`;
-        image.sizes = '(max-width: 640px) 46vw, (max-width: 1200px) 30vw, 280px';
-      }
-      image.alt = photo.image.alt;
-      image.loading = 'lazy';
-      image.decoding = 'async';
-      button.append(image);
-      if (isOverflowTile) {
-        button.append(element('span', 'gallery-photo-more-label', `+${dayPhotos.length - 8} 张`));
-      }
-      button.addEventListener('click', () => openLightbox(dayPhotos, dayIndex));
-      wall.append(button);
+      wall.append(createPhotoTile(photo, dayIndex, dayPhotos, isOverflowTile, onExpand));
     });
 
     batchElement.append(metadata, wall);
-    dayElement.append(batchElement);
+    return { batchElement, wall };
   }
 
   function appendDay(container, day, dayBatches) {
@@ -245,10 +261,56 @@
     const dayPhotos = dayBatches.flatMap((batch) => (
       batch.images.map((image) => ({ batch, image }))
     ));
+
+    const overflowExpanders = [];
+    const expandAll = () => {
+      overflowExpanders.splice(0).forEach((expand) => expand());
+    };
+
     let photoOffset = 0;
     dayBatches.forEach((batch) => {
-      appendBatch(dayElement, batch, batch.dayBatchCount > 1, dayPhotos, photoOffset);
+      const batchPhotos = batch.images.map((image) => ({ batch, image }));
+      const indexedPhotos = batchPhotos.map((photo, index) => ({
+        photo,
+        dayIndex: photoOffset + index
+      }));
       photoOffset += batch.images.length;
+      if (!indexedPhotos.length) return;
+
+      const visiblePhotos = dayPhotos.length > 8
+        ? indexedPhotos.filter((item) => item.dayIndex < 8)
+        : indexedPhotos;
+      const hiddenPhotos = dayPhotos.length > 8
+        ? indexedPhotos.filter((item) => item.dayIndex >= 8)
+        : [];
+
+      if (visiblePhotos.length) {
+        const { batchElement, wall } = createBatchSection(
+          batch,
+          batch.dayBatchCount > 1,
+          visiblePhotos,
+          dayPhotos,
+          expandAll
+        );
+        dayElement.append(batchElement);
+        if (hiddenPhotos.length) {
+          overflowExpanders.push(() => {
+            hiddenPhotos.forEach(({ photo, dayIndex }) => {
+              wall.append(createPhotoTile(photo, dayIndex, dayPhotos, false));
+            });
+          });
+        }
+      } else if (hiddenPhotos.length) {
+        overflowExpanders.push(() => {
+          const { batchElement } = createBatchSection(
+            batch,
+            batch.dayBatchCount > 1,
+            hiddenPhotos,
+            dayPhotos
+          );
+          dayElement.append(batchElement);
+        });
+      }
     });
     container.append(dayElement);
     return dayElement;

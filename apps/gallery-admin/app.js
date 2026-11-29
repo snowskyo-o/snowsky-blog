@@ -979,7 +979,9 @@ function createHistoryCard(batch, dayTotals, dayIndex) {
 
 function renderHistory() {
   const batches = state.historyBatches || [];
-  if (elements.historyTotal) elements.historyTotal.textContent = String(batches.length).padStart(2, '0');
+  const batchPhotoCount = (batch) => (Array.isArray(batch?.images) ? batch.images.length : 0);
+  const totalPhotos = batches.reduce((sum, b) => sum + batchPhotoCount(b), 0);
+  if (elements.historyTotal) elements.historyTotal.textContent = String(totalPhotos).padStart(2, '0');
   elements.historyEmpty?.classList.toggle('hidden', batches.length > 0);
   if (!elements.historyList || !elements.historyCardTemplate) return;
   if (!batches.length) {
@@ -1010,7 +1012,10 @@ function renderHistory() {
     const yearDetails = document.createElement('details');
     yearDetails.className = 'history-year';
     yearDetails.open = expandedHistoryYears.has(year);
-    const yearCount = [...months.values()].reduce((sum, list) => sum + list.length, 0);
+    const yearCount = [...months.values()].reduce(
+      (sum, list) => sum + list.reduce((batchSum, b) => batchSum + batchPhotoCount(b), 0),
+      0
+    );
     const yearSummary = document.createElement('summary');
     yearSummary.className = 'history-year-summary';
     yearSummary.innerHTML = `<span class="history-year-label">${year} 年<span class="history-group-count">${String(yearCount).padStart(2, '0')}</span></span>`;
@@ -1026,9 +1031,10 @@ function renderHistory() {
       monthDetails.className = 'history-month';
       monthDetails.open = expandedHistoryMonths.has(yearMonth);
       const monthNum = Number(yearMonth.slice(5, 7));
+      const monthCount = monthBatches.reduce((sum, b) => sum + batchPhotoCount(b), 0);
       const monthSummary = document.createElement('summary');
       monthSummary.className = 'history-month-summary';
-      monthSummary.innerHTML = `<span class="history-month-label">${monthNum} 月<span class="history-group-count">${String(monthBatches.length).padStart(2, '0')}</span></span>`;
+      monthSummary.innerHTML = `<span class="history-month-label">${monthNum} 月<span class="history-group-count">${String(monthCount).padStart(2, '0')}</span></span>`;
       const grid = document.createElement('div');
       grid.className = 'history-month-grid';
       const populateGrid = () => {
