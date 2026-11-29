@@ -281,8 +281,10 @@
       });
 
       if (expanded && dayPhotos.length > 8) {
-        const collapseBtn = element('button', 'gallery-day-collapse', `收起（仅显示前 8 张）`);
+        const collapseBtn = element('button', 'gallery-day-collapse');
         collapseBtn.type = 'button';
+        collapseBtn.setAttribute('aria-label', '收起多余图片');
+        collapseBtn.innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M3.5 10.25 8 5.75l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>收起</span>';
         collapseBtn.addEventListener('click', () => {
           renderBatches(false);
           if (dayElement.getBoundingClientRect().top < 0) {

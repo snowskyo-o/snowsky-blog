@@ -503,33 +503,36 @@ html[data-theme="dark"] .gallery-batch-index {
 .gallery-day-collapse {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  margin-top: 0.75rem;
-  padding: 0.35rem 0.9rem;
-  border: 1px solid rgba(148, 163, 184, 0.35);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.78);
-  color: #475569;
+  gap: 0.3rem;
+  margin-top: 0.65rem;
+  padding: 0.25rem 0;
+  border: 0;
+  background: transparent;
+  color: #64748b;
   font-family: "Snowsky Chinese", sans-serif;
-  font-size: 0.85rem;
+  font-size: 0.88rem;
+  line-height: 1.2;
   cursor: pointer;
-  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+  transition: color 0.18s ease, transform 0.18s ease;
 }
 
 .gallery-day-collapse:hover {
-  border-color: rgba(100, 116, 139, 0.55);
-  background: #fff;
   color: #1e293b;
 }
 
+.gallery-day-collapse:hover svg {
+  transform: translateY(-1px);
+}
+
+.gallery-day-collapse svg {
+  transition: transform 0.18s ease;
+}
+
 [data-theme="dark"] .gallery-day-collapse {
-  border-color: rgba(148, 163, 184, 0.25);
-  background: rgba(30, 41, 59, 0.75);
-  color: #cbd5e1;
+  color: #94a3b8;
 }
 
 [data-theme="dark"] .gallery-day-collapse:hover {
-  background: rgba(51, 65, 85, 0.9);
   color: #f8fafc;
 }
 
