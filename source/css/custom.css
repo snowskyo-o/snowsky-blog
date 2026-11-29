@@ -9,7 +9,7 @@
 
 @font-face {
   font-family: "Snowsky Serif";
-  src: url("/snowsky-blog/fonts/LiberationSerif-Regular.ttf") format("truetype");
+  src: url("../fonts/LiberationSerif-Regular.ttf") format("truetype");
   font-style: normal;
   font-weight: 400;
   font-display: block;
@@ -20,7 +20,7 @@
 
 @font-face {
   font-family: "Snowsky Serif";
-  src: url("/snowsky-blog/fonts/LiberationSerif-Bold.ttf") format("truetype");
+  src: url("../fonts/LiberationSerif-Bold.ttf") format("truetype");
   font-style: normal;
   font-weight: 700;
   font-display: block;
@@ -31,7 +31,7 @@
 
 @font-face {
   font-family: "Snowsky Serif";
-  src: url("/snowsky-blog/fonts/LiberationSerif-Italic.ttf") format("truetype");
+  src: url("../fonts/LiberationSerif-Italic.ttf") format("truetype");
   font-style: italic;
   font-weight: 400;
   font-display: block;
@@ -42,7 +42,7 @@
 
 @font-face {
   font-family: "Snowsky Serif";
-  src: url("/snowsky-blog/fonts/LiberationSerif-BoldItalic.ttf") format("truetype");
+  src: url("../fonts/LiberationSerif-BoldItalic.ttf") format("truetype");
   font-style: italic;
   font-weight: 700;
   font-display: block;
@@ -53,7 +53,7 @@
 
 @font-face {
   font-family: "Snowsky Chinese";
-  src: url("/snowsky-blog/fonts/LXGWWenKai-Regular.woff2") format("woff2");
+  src: url("../fonts/LXGWWenKai-Regular.woff2") format("woff2");
   font-style: normal;
   font-weight: 400;
   font-display: block;
@@ -61,7 +61,7 @@
 
 @font-face {
   font-family: "Snowsky Chinese";
-  src: url("/snowsky-blog/fonts/LXGWWenKai-Medium.woff2") format("woff2");
+  src: url("../fonts/LXGWWenKai-Medium.woff2") format("woff2");
   font-style: normal;
   font-weight: 700;
   font-display: block;
@@ -69,7 +69,7 @@
 
 @font-face {
   font-family: "Snowsky Mono";
-  src: url("/snowsky-blog/fonts/JetBrainsMono-Regular.woff2") format("woff2");
+  src: url("../fonts/JetBrainsMono-Regular.woff2") format("woff2");
   font-style: normal;
   font-weight: 400;
   font-display: block;
@@ -77,7 +77,7 @@
 
 @font-face {
   font-family: "Snowsky Mono";
-  src: url("/snowsky-blog/fonts/JetBrainsMono-Bold.woff2") format("woff2");
+  src: url("../fonts/JetBrainsMono-Bold.woff2") format("woff2");
   font-style: normal;
   font-weight: 700;
   font-display: block;
@@ -85,7 +85,7 @@
 
 @font-face {
   font-family: "Snowsky Mono";
-  src: url("/snowsky-blog/fonts/JetBrainsMono-Italic.woff2") format("woff2");
+  src: url("../fonts/JetBrainsMono-Italic.woff2") format("woff2");
   font-style: italic;
   font-weight: 400;
   font-display: block;
