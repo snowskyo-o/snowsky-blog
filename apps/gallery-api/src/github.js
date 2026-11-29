@@ -60,7 +60,9 @@ export function selectReleaseAsset(release, platform, arch) {
     return installer && signature ? { installer, signature } : null;
   }
   if (platform === 'android' && arch === 'aarch64') {
-    const installer = assets.find((asset) => /android.*arm64.*\.apk$/i.test(asset.name));
+    const installer =
+      assets.find((asset) => /^AnileVlog\.apk$/i.test(asset.name)) ||
+      assets.find((asset) => /android.*arm64.*\.apk$/i.test(asset.name));
     return installer ? { installer } : null;
   }
   return null;
@@ -95,7 +97,7 @@ export async function releaseAssetResponse(env, assetId) {
   });
 }
 
-export async function appendGalleryBatch(env, batch) {
+async function readGalleryManifest(env) {
   const path = env.GALLERY_DATA_PATH || 'source/gallery/gallery-data.json';
   const endpoint = `https://api.github.com/repos/${env.GITHUB_OWNER}/${env.GITHUB_REPO}/contents/${path}`;
   const query = `${endpoint}?ref=${encodeURIComponent(env.GITHUB_BRANCH || 'main')}`;
@@ -104,16 +106,17 @@ export async function appendGalleryBatch(env, batch) {
   const current = await currentResponse.json();
   const manifest = JSON.parse(decodeBase64Unicode(current.content));
   if (manifest.version !== 1 || !Array.isArray(manifest.batches)) throw new Error('图片集数据格式无效');
-  if (manifest.batches.some((item) => item.id === batch.id)) throw new Error('该批次已存在，请勿重复提交');
-  manifest.batches.unshift(batch);
+  return { endpoint, sha: current.sha, manifest };
+}
 
+async function writeGalleryManifest(env, endpoint, manifest, sha, message) {
   const updateResponse = await fetch(endpoint, {
     method: 'PUT',
     headers: { ...githubHeaders(env), 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      message: `content: 添加图片批次 ${batch.id}`,
+      message,
       content: encodeBase64Unicode(`${JSON.stringify(manifest, null, 2)}\n`),
-      sha: current.sha,
+      sha,
       branch: env.GITHUB_BRANCH || 'main'
     })
   });
@@ -123,4 +126,56 @@ export async function appendGalleryBatch(env, batch) {
   }
   const updated = await updateResponse.json();
   return { commit: updated.commit?.sha, url: updated.commit?.html_url };
+}
+
+function sortBatchesDesc(batches) {
+  batches.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+}
+
+export async function listGalleryBatches(env) {
+  const { manifest } = await readGalleryManifest(env);
+  const batches = [...manifest.batches];
+  sortBatchesDesc(batches);
+  return batches;
+}
+
+export async function appendGalleryBatch(env, batch) {
+  const { endpoint, sha, manifest } = await readGalleryManifest(env);
+  if (manifest.batches.some((item) => item.id === batch.id)) throw new Error('该批次已存在，请勿重复提交');
+  manifest.batches.unshift(batch);
+  sortBatchesDesc(manifest.batches);
+  return writeGalleryManifest(env, endpoint, manifest, sha, `content: 添加图片批次 ${batch.id}`);
+}
+
+export async function updateGalleryBatch(env, id, patch) {
+  const { endpoint, sha, manifest } = await readGalleryManifest(env);
+  const index = manifest.batches.findIndex((item) => item.id === id);
+  if (index === -1) return null;
+  const current = manifest.batches[index];
+  const nextImages = patch.images !== undefined ? patch.images : current.images;
+  if (!nextImages.length) {
+    manifest.batches.splice(index, 1);
+    const deployment = await writeGalleryManifest(env, endpoint, manifest, sha, `content: 删除图片批次 ${id}`);
+    return { deleted: true, batch: null, deployment };
+  }
+  const nextBatch = {
+    ...current,
+    ...(patch.createdAt !== undefined ? { createdAt: patch.createdAt } : {}),
+    ...(patch.description !== undefined ? { description: patch.description } : {}),
+    ...(patch.tags !== undefined ? { tags: patch.tags } : {}),
+    images: nextImages
+  };
+  manifest.batches[index] = nextBatch;
+  sortBatchesDesc(manifest.batches);
+  const deployment = await writeGalleryManifest(env, endpoint, manifest, sha, `content: 更新图片批次 ${id}`);
+  return { deleted: false, batch: nextBatch, deployment };
+}
+
+export async function deleteGalleryBatch(env, id) {
+  const { endpoint, sha, manifest } = await readGalleryManifest(env);
+  const index = manifest.batches.findIndex((item) => item.id === id);
+  if (index === -1) return null;
+  manifest.batches.splice(index, 1);
+  const deployment = await writeGalleryManifest(env, endpoint, manifest, sha, `content: 删除图片批次 ${id}`);
+  return { deletedId: id, deployment };
 }

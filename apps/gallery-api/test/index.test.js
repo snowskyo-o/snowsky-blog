@@ -166,5 +166,36 @@ test('selects only supported release assets', () => {
   ] };
   assert.equal(selectReleaseAsset(release, 'windows', 'x86_64').installer.id, 1);
   assert.equal(selectReleaseAsset(release, 'android', 'aarch64').installer.id, 3);
+  assert.equal(selectReleaseAsset({ assets: [{ id: 4, name: 'AnileVlog.apk' }] }, 'android', 'aarch64').installer.id, 4);
   assert.equal(selectReleaseAsset(release, 'android', 'x86_64'), null);
+});
+
+test('batch management endpoints enforce origin, auth, and input validation', async () => {
+  const env = testEnv();
+  const session = await createSession(env.SESSION_SECRET, 60);
+  const noOrigin = await worker.fetch(new Request('https://api.example.com/batches/20261127-110752-019c', {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${session}` }
+  }), env);
+  assert.equal(noOrigin.status, 403);
+
+  const noAuth = await worker.fetch(new Request('https://api.example.com/batches', {
+    method: 'GET',
+    headers: { Origin: adminOrigin }
+  }), env);
+  assert.equal(noAuth.status, 401);
+
+  const badId = await worker.fetch(new Request('https://api.example.com/batches/not-a-batch', {
+    method: 'PATCH',
+    headers: { Origin: adminOrigin, 'Content-Type': 'application/json', Authorization: `Bearer ${session}` },
+    body: JSON.stringify({ description: 'test' })
+  }), env);
+  assert.equal(badId.status, 400);
+
+  const badDomain = await worker.fetch(new Request('https://api.example.com/batches/20261127-110752-019c', {
+    method: 'PATCH',
+    headers: { Origin: adminOrigin, 'Content-Type': 'application/json', Authorization: `Bearer ${session}` },
+    body: JSON.stringify({ images: [{ src: 'https://evil.example/a.jpg', alt: 'a' }] })
+  }), env);
+  assert.equal(badDomain.status, 400);
 });

@@ -43,6 +43,10 @@
         <svg class="conn-icon conn-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h.01"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/><path d="M5 12.86a10 10 0 0 1 5.17-2.69"/><path d="M19 12.86a10 10 0 0 0-2.01-1.54"/><path d="M2 8.82a15 15 0 0 1 4.17-2.65"/><path d="M10.66 5c4.01-.36 8.14.9 11.34 3.76"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
       </span>
     </div>
+    <nav class="view-switch" id="view-switch" aria-label="视图切换">
+      <button class="active" id="nav-publish" type="button">发布</button>
+      <button id="nav-history" type="button">历史</button>
+    </nav>
     <div class="window-controls" aria-label="窗口控制">
       <button class="win-button" id="win-min" type="button" aria-label="最小化" title="最小化">
         <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/></svg>
@@ -178,6 +182,93 @@
         </aside>
       </div>
     </section>
+
+    <section class="history-view hidden" id="history-view">
+      <div class="history-hero">
+        <div>
+          <p class="section-index"><span></span>Archive / 03</p>
+          <div class="history-title-row">
+            <h1>𝓗𝓲𝓼𝓽𝓸𝓻𝔂 <em>𝓪𝓻𝓬𝓱𝓲𝓿𝓮.</em></h1>
+            <span class="photo-total" id="history-total">00</span>
+          </div>
+        </div>
+        <button class="text-button history-refresh" id="history-refresh" type="button" aria-label="刷新历史批次" title="刷新历史批次"><b>↻</b><img class="refresh-gif" src="./refresh-hover.gif" alt="" aria-hidden="true"></button>
+      </div>
+      <p class="history-empty hidden" id="history-empty">暂无已发布批次</p>
+      <div class="photo-list-wrap history-list-wrap">
+        <div class="history-list" id="history-list"></div>
+        <div class="photo-scroll-nav hidden" id="history-scroll-nav" aria-label="历史列表上下滚动">
+          <div class="photo-scroll-track" id="history-scroll-track">
+            <button class="photo-scroll-mascot" id="history-scroll-mascot" type="button" aria-label="点击或拖动上下滚动" title="点击或拖动上下滚动">
+              <img src="./scroll-mascot.gif" alt="" draggable="false">
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="edit-view hidden" id="edit-view">
+      <div class="edit-hero">
+        <div>
+          <p class="section-index"><span></span>Edit / 04</p>
+          <div class="edit-title-row">
+            <h1>𝓔𝓭𝓲𝓽 <em>𝓫𝓪𝓽𝓬𝓱.</em></h1>
+          </div>
+        </div>
+        <button class="back-button" id="edit-back" type="button" aria-label="返回列表" title="返回列表">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1" fill="currentColor" stroke="none"/><circle cx="4" cy="12" r="1" fill="currentColor" stroke="none"/><circle cx="4" cy="18" r="1" fill="currentColor" stroke="none"/></svg>
+          <img class="back-gif" src="./back-hover.gif" alt="" aria-hidden="true">
+        </button>
+      </div>
+      <div class="editor-grid">
+        <section class="photos-panel">
+          <div class="selected-heading">
+            <div><strong>Photos</strong><span class="photo-total" id="edit-photo-total">00</span></div>
+            <button class="add-more" id="edit-add-more" type="button"><b>＋</b> 添加更多</button>
+          </div>
+          <input id="edit-file-input" type="file" accept="image/*" multiple hidden>
+          <div class="photo-list-wrap">
+            <div class="photo-list edit-photo-list" id="edit-photo-list"></div>
+            <div class="photo-scroll-nav hidden" id="edit-scroll-nav" aria-label="照片列表上下滚动">
+              <div class="photo-scroll-track" id="edit-scroll-track">
+                <button class="photo-scroll-mascot" id="edit-scroll-mascot" type="button" aria-label="点击或拖动上下滚动" title="点击或拖动上下滚动">
+                  <img src="./scroll-mascot.gif" alt="" draggable="false">
+                </button>
+              </div>
+            </div>
+          </div>
+          <button class="mobile-page-btn down" id="edit-to-details" type="button" aria-label="下一页">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/><polyline points="6 4 12 10 18 4" opacity=".42"/></svg>
+          </button>
+        </section>
+        <aside class="details-panel edit-details-panel">
+          <button class="mobile-page-btn up" id="edit-to-photos" type="button" aria-label="上一页">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="18 15 12 9 6 15"/><polyline points="18 20 12 14 6 20" opacity=".42"/></svg>
+          </button>
+          <span class="timeline-dot" aria-hidden="true"></span>
+          <div class="details-heading"><div><p>Batch details / 04</p><h2 class="details-title">𝓭𝓮𝓼𝓬𝓻𝓲𝓹𝓽𝓲𝓸𝓷</h2></div><span>04</span></div>
+          <div class="field-group date-group">
+            <div class="field-title"><span class="calendar-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17M8 14h.01M12 14h.01M16 14h.01M8 17.2h.01M12 17.2h.01"/></svg></span><strong>批次日期</strong></div>
+            <div class="date-field">
+              <input id="edit-date" type="date" aria-label="批次日期" required>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17M8 14h.01M12 14h.01M16 14h.01M8 17.2h.01M12 17.2h.01"/></svg>
+            </div>
+          </div>
+          <div class="field-group">
+            <label class="field-title" for="edit-tag-input"><span class="field-icon" title="标签" aria-label="标签"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.59 2.59A2 2 0 0 0 11.17 2H4a2 2 0 0 0-2 2v7.17a2 2 0 0 0 .59 1.42l9 9a2 2 0 0 0 2.82 0l7.17-7.17a2 2 0 0 0 0-2.82l-9-9Z"/><circle cx="7.5" cy="7.5" r="1.5" fill="currentColor" stroke="none"/></svg></span></label>
+            <div class="tag-editor" id="edit-tag-editor"><div id="edit-tags"></div><input id="edit-tag-input" type="text" maxlength="24" placeholder="＋ 新标签"></div>
+          </div>
+          <div class="field-group description-field">
+            <label class="field-title" for="edit-description"><span class="field-icon" title="描述" aria-label="描述"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/><path d="M15 5l3 3"/><path d="M12 20h9M15 16h6" opacity=".6"/></svg></span><small><b id="edit-description-count">0</b> / 2000</small></label>
+            <textarea id="edit-description" rows="4" maxlength="2000" placeholder="写下关于这组图片的故事……"></textarea>
+          </div>
+          <div class="publish-area">
+            <button class="primary-button" id="edit-save-button" type="button" disabled><span><strong>保存修改</strong><small id="edit-save-summary">暂无改动</small></span><b>✓</b></button>
+            <button class="edit-delete-link" id="edit-delete-batch" type="button">删除整批</button>
+          </div>
+        </aside>
+      </div>
+    </section>
   </main>
 
   <div class="corner-doodle" aria-hidden="true"><svg viewBox="0 0 130 130"><path d="M-18 110C27 75 47 19 108 5"/><path d="M-5 126C32 91 71 72 128 70"/><circle cx="91" cy="18" r="5"/></svg></div>
@@ -201,6 +292,31 @@
       <div class="photo-overlay">
         <div class="photo-info"><input class="photo-alt" type="text" maxlength="200" aria-label="图片说明"><div class="photo-meta"></div><div class="progress-track"><span></span></div></div>
         <div class="photo-actions"><button class="mini-button move-up" type="button" aria-label="向前移动">↑</button><button class="mini-button move-down" type="button" aria-label="向后移动">↓</button><button class="mini-button remove" type="button" aria-label="移除">×</button></div>
+      </div>
+    </article>
+  </template>
+  <template id="history-card-template">
+    <article class="history-card">
+      <div class="history-card-inner">
+        <div class="history-cover"><img alt="" loading="lazy" decoding="async"><span class="history-count"></span></div>
+        <div class="history-body">
+          <div class="history-card-head"><strong class="history-date"></strong><div class="history-tags"></div></div>
+          <p class="history-desc"></p>
+          <div class="history-actions">
+            <button class="history-btn edit" type="button" aria-label="编辑"><span class="edit-label">编辑</span><img class="edit-gif" src="./edit-hover.gif" alt="" aria-hidden="true"></button>
+            <button class="history-btn delete" type="button">删除</button>
+          </div>
+        </div>
+      </div>
+      <button class="history-swipe-delete" type="button">删除</button>
+    </article>
+  </template>
+  <template id="edit-photo-template">
+    <article class="photo-item">
+      <div class="photo-thumb"><img alt="" loading="lazy" decoding="async"><span class="photo-order"></span></div>
+      <div class="photo-overlay">
+        <div class="photo-info"><input class="photo-alt" type="text" maxlength="200" aria-label="图片说明"></div>
+        <div class="photo-actions"><button class="mini-button remove" type="button" aria-label="移除">×</button></div>
       </div>
     </article>
   </template>

@@ -1,4 +1,4 @@
-import { appendGalleryBatch, isNewerVersion, latestGalleryRelease, readReleaseSignature, releaseAssetResponse, selectReleaseAsset } from './github.js';
+import { appendGalleryBatch, deleteGalleryBatch, isNewerVersion, latestGalleryRelease, listGalleryBatches, readReleaseSignature, releaseAssetResponse, selectReleaseAsset, updateGalleryBatch } from './github.js';
 import { createQiniuToken, createSession, verifyPassword, verifySession } from './security.js';
 
 const MAX_FILE_SIZE = 25 * 1024 * 1024;
@@ -26,7 +26,7 @@ function isAllowedOrigin(request, env) {
 function corsHeaders(request, env) {
   const headers = {
     'Access-Control-Allow-Headers': 'Authorization, Content-Type',
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
     'Access-Control-Max-Age': '3600',
     Vary: 'Origin'
   };
@@ -69,7 +69,8 @@ function secureResponse(request, env, response, cacheControl = NO_STORE) {
 }
 
 function requireAllowedOrigin(request, env, pathname) {
-  if (PROTECTED_ROUTES.has(pathname) && !isAllowedOrigin(request, env)) {
+  const isProtected = PROTECTED_ROUTES.has(pathname) || pathname.startsWith('/batches/');
+  if (isProtected && !isAllowedOrigin(request, env)) {
     throw new HttpError(403, '请求来源不受信任');
   }
 }
@@ -177,6 +178,50 @@ async function handleCreateBatch(request, env) {
   return json(request, env, { batch, deployment: result }, 201);
 }
 
+async function handleListBatches(request, env) {
+  const batches = await listGalleryBatches(env);
+  return json(request, env, { batches }, 200);
+}
+
+async function handleUpdateBatch(request, env, id) {
+  if (!validBatchId(id)) return json(request, env, { error: '批次编号格式无效' }, 400);
+  await enforceRateLimit(env.BATCH_RATE_LIMITER, 'gallery-admin');
+  const input = await readJson(request, BODY_LIMITS.batch);
+  const patch = {};
+  if (input.createdAt !== undefined) {
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/.test(input.createdAt || '')) {
+      return json(request, env, { error: '批次时间格式无效' }, 400);
+    }
+    patch.createdAt = input.createdAt;
+  }
+  if (input.description !== undefined) {
+    patch.description = String(input.description || '').trim().slice(0, 2000);
+  }
+  if (input.tags !== undefined) {
+    patch.tags = [...new Set((Array.isArray(input.tags) ? input.tags : []).map((tag) => String(tag).trim()).filter(Boolean))].slice(0, 20);
+  }
+  if (input.images !== undefined) {
+    const images = Array.isArray(input.images) ? input.images : [];
+    if (images.length > 100) return json(request, env, { error: '每批最多 100 张图片' }, 400);
+    const domain = String(env.QINIU_DOMAIN || '').replace(/\/$/, '');
+    if (!images.every((image) => typeof image.src === 'string' && image.src.startsWith(`${domain}/gallery/`) && typeof image.alt === 'string')) {
+      return json(request, env, { error: '图片地址不属于配置的七牛空间' }, 400);
+    }
+    patch.images = images.map((image) => ({ src: image.src, alt: String(image.alt).trim().slice(0, 200) || '图片' }));
+  }
+  const result = await updateGalleryBatch(env, id, patch);
+  if (!result) return json(request, env, { error: '未找到对应图片批次' }, 404);
+  return json(request, env, result, 200);
+}
+
+async function handleDeleteBatch(request, env, id) {
+  if (!validBatchId(id)) return json(request, env, { error: '批次编号格式无效' }, 400);
+  await enforceRateLimit(env.BATCH_RATE_LIMITER, 'gallery-admin');
+  const result = await deleteGalleryBatch(env, id);
+  if (!result) return json(request, env, { error: '未找到对应图片批次' }, 404);
+  return json(request, env, result, 200);
+}
+
 async function handleLatestUpdate(request, env, platform, arch, currentVersion) {
   const release = await latestGalleryRelease(env);
   if (!isNewerVersion(release.version, currentVersion)) return empty(request, env, 204, 'public, max-age=60');
@@ -220,7 +265,11 @@ export default {
       if (request.method === 'POST' && url.pathname === '/auth/login') return await handleLogin(request, env);
       if (!await authenticated(request, env)) return json(request, env, { error: '登录已失效，请重新登录' }, 401);
       if (request.method === 'POST' && url.pathname === '/uploads/token') return await handleUploadToken(request, env);
+      if (request.method === 'GET' && url.pathname === '/batches') return await handleListBatches(request, env);
       if (request.method === 'POST' && url.pathname === '/batches') return await handleCreateBatch(request, env);
+      const batchMatch = url.pathname.match(/^\/batches\/([^/]+)$/);
+      if (batchMatch && request.method === 'PATCH') return await handleUpdateBatch(request, env, decodeURIComponent(batchMatch[1]));
+      if (batchMatch && request.method === 'DELETE') return await handleDeleteBatch(request, env, decodeURIComponent(batchMatch[1]));
       return json(request, env, { error: '接口不存在' }, 404);
     } catch (error) {
       if (!(error instanceof HttpError)) console.error(error);

@@ -25,7 +25,16 @@ const elements = {
   publishButton: $('#publish-button'), publishSummary: $('#publish-summary'), publishMessage: $('#publish-message'),
   photoTemplate: $('#photo-template'), appVersion: $('#app-version'),
   updateStatus: $('#update-status'), updateButton: $('#update-button'), tokenExpiry: $('#token-expiry'),
-  tokenWarning: $('#token-warning')
+  tokenWarning: $('#token-warning'),
+  navPublish: $('#nav-publish'), navHistory: $('#nav-history'),
+  historyView: $('#history-view'), historyList: $('#history-list'), historyTotal: $('#history-total'),
+  historyEmpty: $('#history-empty'), historyRefresh: $('#history-refresh'), historyCardTemplate: $('#history-card-template'),
+  editView: $('#edit-view'), editBack: $('#edit-back'),
+  editPhotoList: $('#edit-photo-list'), editPhotoTotal: $('#edit-photo-total'), editPhotoTemplate: $('#edit-photo-template'),
+  editAddMore: $('#edit-add-more'), editFileInput: $('#edit-file-input'),
+  editDeleteBatch: $('#edit-delete-batch'), editDate: $('#edit-date'), editTags: $('#edit-tags'), editTagInput: $('#edit-tag-input'),
+  editDescription: $('#edit-description'), editDescriptionCount: $('#edit-description-count'),
+  editSaveButton: $('#edit-save-button'), editSaveSummary: $('#edit-save-summary')
 };
 
 function loadSavedSession() {
@@ -45,7 +54,9 @@ const state = {
   apiUrl: localStorage.getItem('galleryApiUrl') || '',
   token: loadSavedSession(),
   tags: [], photos: [], publishing: false, batchId: '', appVersion: '0.1.0',
-  availableUpdate: null, dateMode: 'now', connectionStatus: 'pending', githubTokenExpiresAt: localStorage.getItem('galleryTokenExpiresAt') || ''
+  availableUpdate: null, dateMode: 'now', connectionStatus: 'pending', githubTokenExpiresAt: localStorage.getItem('galleryTokenExpiresAt') || '',
+  viewMode: 'publish', historyBatches: null, historyLoading: false,
+  editingBatch: null, editingOriginal: null, editSaving: false
 };
 
 document.title = branding.windowTitle;
@@ -161,11 +172,13 @@ async function checkForUpdates(showResult = true) {
     if (showResult) elements.updateStatus.textContent = '请先填写服务地址';
     return;
   }
+  if (state.appVersion === '0.1.0') await loadAppVersion();
   elements.updateButton.disabled = true;
   elements.updateStatus.textContent = '正在检查新版本…';
   try {
     if (isAndroid()) {
       const response = await fetch(`${normalizedApiUrl()}/updates/latest/android/aarch64/${state.appVersion}`);
+      localStorage.setItem('galleryLastUpdateCheck', String(Date.now()));
       if (response.status === 204) {
         state.availableUpdate = null;
         elements.updateButton.textContent = '检查更新';
@@ -179,6 +192,7 @@ async function checkForUpdates(showResult = true) {
       elements.updateStatus.textContent = `发现 ${result.version}`;
     } else {
       const update = await check();
+      localStorage.setItem('galleryLastUpdateCheck', String(Date.now()));
       if (!update) {
         state.availableUpdate = null;
         elements.updateButton.textContent = '检查更新';
@@ -194,6 +208,7 @@ async function checkForUpdates(showResult = true) {
     if (showResult) elements.updateStatus.textContent = `检查失败：${detail}`;
     else elements.updateStatus.textContent = '暂未检查更新';
   } finally {
+    refreshBadge();
     elements.updateButton.disabled = false;
   }
 }
@@ -288,13 +303,18 @@ async function checkConnection(showMessage = false) {
 }
 
 function showWorkspace() {
-  document.documentElement.classList.toggle('authed', Boolean(state.token));
-  elements.loginView.classList.toggle('hidden', Boolean(state.token));
-  elements.workspace.classList.toggle('hidden', !state.token);
-  elements.logout.classList.toggle('hidden', !state.token);
-  elements.menuDivider.classList.toggle('hidden', !state.token);
-  elements.mobileLogoutBtn?.classList.toggle('hidden', !state.token);
-  elements.mobileMenuDivider?.classList.toggle('hidden', !state.token);
+  const authed = Boolean(state.token);
+  document.documentElement.classList.toggle('authed', authed);
+  elements.loginView.classList.toggle('hidden', authed);
+  elements.workspace.classList.toggle('hidden', !authed || state.viewMode !== 'publish');
+  elements.historyView?.classList.toggle('hidden', !authed || state.viewMode !== 'history');
+  elements.editView?.classList.toggle('hidden', !authed || state.viewMode !== 'edit');
+  elements.navPublish?.classList.toggle('active', state.viewMode === 'publish');
+  elements.navHistory?.classList.toggle('active', state.viewMode !== 'publish');
+  elements.logout.classList.toggle('hidden', !authed);
+  elements.menuDivider.classList.toggle('hidden', !authed);
+  elements.mobileLogoutBtn?.classList.toggle('hidden', !authed);
+  elements.mobileMenuDivider?.classList.toggle('hidden', !authed);
 }
 
 function logout() {
@@ -444,23 +464,95 @@ function renderPhotos() {
   requestAnimationFrame(updatePhotoScrollNav);
 }
 
-let mascotDirection = 1;
-function updatePhotoScrollNav() {
-  const nav = document.querySelector('#photo-scroll-nav');
-  const track = document.querySelector('#photo-scroll-track');
-  const mascot = document.querySelector('#photo-scroll-mascot');
-  if (!nav || !track || !mascot || !elements.photoList) return;
-  const list = elements.photoList;
-  const maxScroll = Math.max(0, list.scrollHeight - list.clientHeight);
-  const show = state.photos.length > 0 && maxScroll > 4;
-  nav.classList.toggle('hidden', !show);
-  if (!show) return;
-  const maxOffset = Math.max(0, track.clientHeight - mascot.offsetHeight);
-  const ratio = Math.min(1, Math.max(0, list.scrollTop / maxScroll));
-  mascot.style.transform = `translateY(${Math.round(ratio * maxOffset)}px)`;
-  if (list.scrollTop <= 2) mascotDirection = 1;
-  else if (list.scrollTop >= maxScroll - 2) mascotDirection = -1;
+function createMascotScroller(list, navSelector, trackSelector, mascotSelector, getCount) {
+  let direction = 1;
+  const update = () => {
+    const nav = document.querySelector(navSelector);
+    const track = document.querySelector(trackSelector);
+    const mascot = document.querySelector(mascotSelector);
+    if (!nav || !track || !mascot || !list) return;
+    const maxScroll = Math.max(0, list.scrollHeight - list.clientHeight);
+    const show = getCount() > 0 && maxScroll > 4;
+    nav.classList.toggle('hidden', !show);
+    if (!show) return;
+    const maxOffset = Math.max(0, track.clientHeight - mascot.offsetHeight);
+    const ratio = Math.min(1, Math.max(0, list.scrollTop / maxScroll));
+    mascot.style.transform = `translateY(${Math.round(ratio * maxOffset)}px)`;
+    if (list.scrollTop <= 2) direction = 1;
+    else if (list.scrollTop >= maxScroll - 2) direction = -1;
+  };
+  const track = document.querySelector(trackSelector);
+  const mascot = document.querySelector(mascotSelector);
+  let dragStartY = 0;
+  let dragStartScroll = 0;
+  let dragMoved = false;
+  let dragging = false;
+
+  mascot?.addEventListener('pointerdown', (event) => {
+    if (!track || !list) return;
+    const maxScroll = Math.max(0, list.scrollHeight - list.clientHeight);
+    if (maxScroll <= 4) return;
+    dragging = true;
+    dragMoved = false;
+    dragStartY = event.clientY;
+    dragStartScroll = list.scrollTop;
+    mascot.setPointerCapture(event.pointerId);
+    event.preventDefault();
+  });
+  mascot?.addEventListener('pointermove', (event) => {
+    if (!dragging || !track || !list) return;
+    const dy = event.clientY - dragStartY;
+    if (Math.abs(dy) > 4) {
+      dragMoved = true;
+      mascot.classList.add('dragging');
+      list.style.scrollBehavior = 'auto';
+    }
+    if (!dragMoved) return;
+    const maxOffset = Math.max(1, track.clientHeight - mascot.offsetHeight);
+    const maxScroll = Math.max(0, list.scrollHeight - list.clientHeight);
+    list.scrollTop = Math.min(maxScroll, Math.max(0, dragStartScroll + (dy / maxOffset) * maxScroll));
+  });
+  const endDrag = (event) => {
+    if (!dragging) return;
+    dragging = false;
+    mascot?.classList.remove('dragging');
+    if (list) list.style.scrollBehavior = '';
+    if (!dragMoved && list) {
+      const step = Math.max(160, Math.round(list.clientHeight * 0.62));
+      list.scrollBy({ top: direction * step, behavior: 'smooth' });
+    }
+    if (mascot?.hasPointerCapture(event.pointerId)) mascot.releasePointerCapture(event.pointerId);
+  };
+  mascot?.addEventListener('pointerup', endDrag);
+  mascot?.addEventListener('pointercancel', endDrag);
+  track?.addEventListener('click', (event) => {
+    if (event.target.closest(mascotSelector) || !mascot || !list) return;
+    const maxOffset = Math.max(1, track.clientHeight - mascot.offsetHeight);
+    const maxScroll = Math.max(0, list.scrollHeight - list.clientHeight);
+    if (maxScroll <= 4) return;
+    const rect = track.getBoundingClientRect();
+    const ratio = Math.min(1, Math.max(0, (event.clientY - rect.top - mascot.offsetHeight / 2) / maxOffset));
+    list.scrollTo({ top: ratio * maxScroll, behavior: 'smooth' });
+  });
+  document.querySelector(navSelector)?.addEventListener('wheel', (event) => {
+    if (!list) return;
+    event.preventDefault();
+    list.scrollTop += event.deltaY;
+  }, { passive: false });
+  list?.addEventListener('scroll', update, { passive: true });
+  window.addEventListener('resize', update);
+  return update;
 }
+
+const updatePhotoScrollNav = createMascotScroller(
+  elements.photoList, '#photo-scroll-nav', '#photo-scroll-track', '#photo-scroll-mascot', () => state.photos.length
+);
+const updateEditScrollNav = createMascotScroller(
+  elements.editPhotoList, '#edit-scroll-nav', '#edit-scroll-track', '#edit-scroll-mascot', () => state.editingBatch?.images?.length || 0
+);
+const updateHistoryScrollNav = createMascotScroller(
+  elements.historyList, '#history-scroll-nav', '#history-scroll-track', '#history-scroll-mascot', () => state.historyBatches?.length || 0
+);
 
 function movePhoto(index, direction) {
   const target = index + direction;
@@ -583,6 +675,10 @@ async function publish() {
         images: state.photos.map((photo) => ({ src: photo.src, alt: photo.alt || '图片' }))
       })
     });
+    if (result.batch && Array.isArray(state.historyBatches)) {
+      state.historyBatches = [result.batch, ...state.historyBatches.filter((item) => item.id !== result.batch.id)]
+        .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+    }
     const commit = result.deployment?.commit ? result.deployment.commit.slice(0, 7) : '';
     setMessage(elements.publishMessage);
     showFloatingNotice('发布成功', commit ? `批次 ${commit} 已同步到图片集` : '照片已同步到图片集', 'success');
@@ -652,98 +748,529 @@ document.addEventListener('click', (event) => {
 
 let touchStartX = 0;
 let touchStartY = 0;
+let touchStartTarget = null;
+let historyRightTarget = 'publish';
 document.addEventListener('touchstart', (event) => {
   if (!isMobileLayout() || event.touches.length !== 1) return;
   const tag = event.target.tagName;
-  if (tag === 'INPUT' || tag === 'TEXTAREA') { touchStartX = 0; return; }
+  if (tag === 'INPUT' || tag === 'TEXTAREA') { touchStartX = 0; touchStartTarget = null; return; }
   touchStartX = event.touches[0].clientX;
   touchStartY = event.touches[0].clientY;
+  touchStartTarget = event.target;
 }, { passive: true });
 document.addEventListener('touchend', (event) => {
   if (!isMobileLayout() || !touchStartX || event.changedTouches.length !== 1) return;
   const dx = event.changedTouches[0].clientX - touchStartX;
   const dy = event.changedTouches[0].clientY - touchStartY;
+  const startTarget = touchStartTarget;
   touchStartX = 0;
-  if (state.token && Math.abs(dy) >= 48 && Math.abs(dy) > Math.abs(dx) * 1.3) {
-    const details = document.querySelector('.details-panel');
-    if (dy < 0 && !elements.workspace.classList.contains('show-details')) {
-      elements.workspace.classList.add('show-details');
-    } else if (dy > 0 && elements.workspace.classList.contains('show-details') && (!details || details.scrollTop <= 4)) {
-      elements.workspace.classList.remove('show-details');
+  touchStartTarget = null;
+  if (state.token && (state.viewMode === 'publish' || state.viewMode === 'edit') && Math.abs(dy) >= 48 && Math.abs(dy) > Math.abs(dx) * 1.3) {
+    const container = state.viewMode === 'publish' ? elements.workspace : elements.editView;
+    const details = container?.querySelector('.details-panel');
+    if (dy < 0 && !container?.classList.contains('show-details')) {
+      container?.classList.add('show-details');
+    } else if (dy > 0 && container?.classList.contains('show-details') && (!details || details.scrollTop <= 4)) {
+      container?.classList.remove('show-details');
+    }
+    return;
+  }
+  if (state.token && Math.abs(dx) >= 64 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+    if (state.viewMode === 'publish' && dx < 0 && !startTarget?.closest('#photo-list')) {
+      setViewMode('history');
+    } else if (state.viewMode === 'history' && dx > 0) {
+      if (startTarget?.closest('.history-card.swiped')) return;
+      setViewMode('publish');
+    } else if (state.viewMode === 'history' && dx < 0) {
+      if (startTarget?.closest('.history-card') || !state.editingBatch) return;
+      setViewMode('edit');
+    } else if (state.viewMode === 'edit' && dx > 0 && !startTarget?.closest('#edit-photo-list')) {
+      setViewMode('history');
     }
   }
 }, { passive: true });
 document.querySelector('#mobile-to-details')?.addEventListener('click', () => elements.workspace.classList.add('show-details'));
 document.querySelector('#mobile-to-photos')?.addEventListener('click', () => elements.workspace.classList.remove('show-details'));
-{
-  const track = document.querySelector('#photo-scroll-track');
-  const mascot = document.querySelector('#photo-scroll-mascot');
-  let dragStartY = 0;
-  let dragStartScroll = 0;
-  let dragMoved = false;
-  let draggingMascot = false;
+document.querySelector('#edit-to-details')?.addEventListener('click', () => elements.editView?.classList.add('show-details'));
+document.querySelector('#edit-to-photos')?.addEventListener('click', () => elements.editView?.classList.remove('show-details'));
 
-  mascot?.addEventListener('pointerdown', (event) => {
-    const list = elements.photoList;
-    if (!track || !list) return;
-    const maxScroll = Math.max(0, list.scrollHeight - list.clientHeight);
-    if (maxScroll <= 4) return;
-    draggingMascot = true;
-    dragMoved = false;
-    dragStartY = event.clientY;
-    dragStartScroll = list.scrollTop;
-    mascot.setPointerCapture(event.pointerId);
-    event.preventDefault();
-  });
-
-  mascot?.addEventListener('pointermove', (event) => {
-    if (!draggingMascot || !track || !elements.photoList) return;
-    const dy = event.clientY - dragStartY;
-    if (Math.abs(dy) > 4) {
-      dragMoved = true;
-      mascot.classList.add('dragging');
-      elements.photoList.style.scrollBehavior = 'auto';
-    }
-    if (!dragMoved) return;
-    const list = elements.photoList;
-    const maxOffset = Math.max(1, track.clientHeight - mascot.offsetHeight);
-    const maxScroll = Math.max(0, list.scrollHeight - list.clientHeight);
-    list.scrollTop = Math.min(maxScroll, Math.max(0, dragStartScroll + (dy / maxOffset) * maxScroll));
-  });
-
-  const endMascotDrag = (event) => {
-    if (!draggingMascot) return;
-    draggingMascot = false;
-    mascot?.classList.remove('dragging');
-    if (elements.photoList) elements.photoList.style.scrollBehavior = '';
-    if (!dragMoved && elements.photoList) {
-      const step = Math.max(160, Math.round(elements.photoList.clientHeight * 0.62));
-      elements.photoList.scrollBy({ top: mascotDirection * step, behavior: 'smooth' });
-    }
-    if (mascot?.hasPointerCapture(event.pointerId)) mascot.releasePointerCapture(event.pointerId);
-  };
-  mascot?.addEventListener('pointerup', endMascotDrag);
-  mascot?.addEventListener('pointercancel', endMascotDrag);
-
-  track?.addEventListener('click', (event) => {
-    if (event.target.closest('#photo-scroll-mascot') || !mascot || !elements.photoList) return;
-    const list = elements.photoList;
-    const maxOffset = Math.max(1, track.clientHeight - mascot.offsetHeight);
-    const maxScroll = Math.max(0, list.scrollHeight - list.clientHeight);
-    if (maxScroll <= 4) return;
-    const rect = track.getBoundingClientRect();
-    const ratio = Math.min(1, Math.max(0, (event.clientY - rect.top - mascot.offsetHeight / 2) / maxOffset));
-    list.scrollTo({ top: ratio * maxScroll, behavior: 'smooth' });
-  });
-
-  document.querySelector('#photo-scroll-nav')?.addEventListener('wheel', (event) => {
-    if (!elements.photoList) return;
-    event.preventDefault();
-    elements.photoList.scrollTop += event.deltaY;
-  }, { passive: false });
+function thumbUrl(src, width = 480) {
+  if (!/^https:\/\//i.test(src) || /\.gif(?:$|\?)/i.test(src) || /(?:\?|&)imageView2\//i.test(src)) return src;
+  try {
+    if (!new URL(src).pathname.startsWith('/gallery/')) return src;
+    return `${src}${src.includes('?') ? '&' : '?'}imageView2/2/w/${width}/q/78/format/webp/ignore-error/1`;
+  } catch {
+    return src;
+  }
 }
-elements.photoList.addEventListener('scroll', updatePhotoScrollNav, { passive: true });
-window.addEventListener('resize', updatePhotoScrollNav);
+
+const expandedHistoryYears = new Set();
+const expandedHistoryMonths = new Set();
+
+function setViewMode(mode) {
+  state.viewMode = mode;
+  showWorkspace();
+  if (mode === 'history') {
+    if (!state.historyBatches) loadHistoryBatches();
+    else renderHistory();
+    requestAnimationFrame(updateHistoryScrollNav);
+  } else if (mode === 'edit') {
+    requestAnimationFrame(updateEditScrollNav);
+  }
+}
+
+async function loadHistoryBatches(force = false) {
+  if (state.historyLoading) return;
+  if (preview.length) { renderHistory(); return; }
+  if (!force && state.historyBatches) { renderHistory(); return; }
+  state.historyLoading = true;
+  if (elements.historyRefresh) elements.historyRefresh.disabled = true;
+  try {
+    const result = await api('/batches');
+    state.historyBatches = Array.isArray(result.batches) ? result.batches : [];
+    renderHistory();
+  } catch (error) {
+    showFloatingNotice('读取失败', error?.message || String(error || '无法读取历史批次'), 'danger');
+  } finally {
+    state.historyLoading = false;
+    if (elements.historyRefresh) elements.historyRefresh.disabled = false;
+  }
+}
+
+function createHistoryCard(batch, dayTotals, dayIndex) {
+  const card = elements.historyCardTemplate.content.firstElementChild.cloneNode(true);
+  const cover = card.querySelector('.history-cover');
+  const coverImg = cover.querySelector('img');
+  const countBadge = cover.querySelector('.history-count');
+  const imgs = batch.images || [];
+  coverImg.src = thumbUrl(imgs[0]?.src || '', 320);
+  countBadge.textContent = `${imgs.length} 张`;
+
+  if (imgs.length > 1) {
+    let coverIndex = 0;
+    let hoverTimer = null;
+    const showCover = (idx, active = true) => {
+      coverIndex = (idx + imgs.length) % imgs.length;
+      coverImg.src = thumbUrl(imgs[coverIndex].src, 320);
+      countBadge.textContent = active ? `${coverIndex + 1}/${imgs.length}` : `${imgs.length} 张`;
+    };
+    const startAuto = () => {
+      clearInterval(hoverTimer);
+      hoverTimer = setInterval(() => showCover(coverIndex + 1, true), 1100);
+    };
+    cover.addEventListener('mouseenter', () => {
+      countBadge.textContent = `${coverIndex + 1}/${imgs.length}`;
+      startAuto();
+    });
+    cover.addEventListener('mouseleave', () => {
+      clearInterval(hoverTimer);
+      hoverTimer = null;
+      showCover(0, false);
+    });
+    cover.addEventListener('wheel', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      showCover(coverIndex + (event.deltaY >= 0 ? 1 : -1), true);
+      startAuto();
+    }, { passive: false });
+    let tapStartX = 0;
+    let tapStartY = 0;
+    let coverTouchAt = 0;
+    cover.addEventListener('touchstart', (event) => {
+      if (!isMobileLayout() || event.touches.length !== 1) return;
+      tapStartX = event.touches[0].clientX;
+      tapStartY = event.touches[0].clientY;
+    }, { passive: true });
+    cover.addEventListener('touchend', (event) => {
+      if (!isMobileLayout() || event.changedTouches.length !== 1) return;
+      const dx = event.changedTouches[0].clientX - tapStartX;
+      const dy = event.changedTouches[0].clientY - tapStartY;
+      if (Math.abs(dx) < 12 && Math.abs(dy) < 12 && !card.classList.contains('swiped')) {
+        coverTouchAt = Date.now();
+        event.stopPropagation();
+        showCover(coverIndex + 1, true);
+      }
+    }, { passive: true });
+    cover.addEventListener('click', (event) => {
+      if (!isMobileLayout() || card.classList.contains('swiped')) return;
+      if (Date.now() - coverTouchAt < 500) return;
+      event.stopPropagation();
+      showCover(coverIndex + 1, true);
+    });
+  }
+  const raw = String(batch.createdAt || '');
+  const day = raw.slice(0, 10);
+  const seq = (dayIndex.get(day) || 0) + 1;
+  dayIndex.set(day, seq);
+  const dayPrefix = dayTotals.get(day) > 1 ? ` · #${String(seq).padStart(2, '0')}` : '';
+  card.querySelector('.history-date').textContent = `${day.replace(/-/g, '.')}${dayPrefix}`;
+  card.querySelector('.history-desc').textContent = batch.description || '暂无描述';
+  const tagsEl = card.querySelector('.history-tags');
+  (batch.tags || []).slice(0, 3).forEach((tag) => {
+    const span = document.createElement('span');
+    span.className = 'history-tag';
+    span.textContent = `#${tag}`;
+    tagsEl.appendChild(span);
+  });
+  card.querySelector('.history-btn.edit').addEventListener('click', () => openEditBatch(batch.id));
+  const bindConfirmDelete = (btn) => {
+    btn.addEventListener('click', (event) => {
+      event.stopPropagation();
+      if (btn.dataset.confirm !== '1') {
+        btn.dataset.confirm = '1';
+        btn.textContent = '确认';
+        setTimeout(() => { if (btn.isConnected) { btn.dataset.confirm = ''; btn.textContent = '删除'; } }, 3000);
+        return;
+      }
+      deleteBatchById(batch.id);
+    });
+  };
+  bindConfirmDelete(card.querySelector('.history-btn.delete'));
+  bindConfirmDelete(card.querySelector('.history-swipe-delete'));
+
+  let cardStartX = 0;
+  let cardStartY = 0;
+  let cardMoved = false;
+  let lastTapAt = 0;
+  const inner = card.querySelector('.history-card-inner');
+  inner.addEventListener('touchstart', (event) => {
+    if (!isMobileLayout() || event.touches.length !== 1) return;
+    cardStartX = event.touches[0].clientX;
+    cardStartY = event.touches[0].clientY;
+    cardMoved = false;
+  }, { passive: true });
+  inner.addEventListener('touchmove', (event) => {
+    if (!isMobileLayout() || !cardStartX || event.touches.length !== 1) return;
+    const dx = event.touches[0].clientX - cardStartX;
+    const dy = event.touches[0].clientY - cardStartY;
+    if (Math.abs(dx) > 12 || Math.abs(dy) > 12) cardMoved = true;
+  }, { passive: true });
+  inner.addEventListener('touchend', (event) => {
+    if (!isMobileLayout() || !cardStartX || event.changedTouches.length !== 1) return;
+    const dx = event.changedTouches[0].clientX - cardStartX;
+    const dy = event.changedTouches[0].clientY - cardStartY;
+    cardStartX = 0;
+    if (Math.abs(dx) >= 28 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      if (dx < 0) {
+        elements.historyList.querySelectorAll('.history-card.swiped').forEach((el) => { if (el !== card) el.classList.remove('swiped'); });
+        card.classList.add('swiped');
+      } else {
+        card.classList.remove('swiped');
+      }
+      return;
+    }
+    if (!cardMoved) {
+      if (card.classList.contains('swiped')) { card.classList.remove('swiped'); return; }
+      if (event.target.closest('.history-cover')) return;
+      const now = Date.now();
+      if (now - lastTapAt < 320) {
+        lastTapAt = 0;
+        openEditBatch(batch.id);
+      } else {
+        lastTapAt = now;
+      }
+    }
+  }, { passive: true });
+  inner.addEventListener('dblclick', (event) => {
+    if (isMobileLayout() && !card.classList.contains('swiped') && !event.target.closest('.history-cover')) openEditBatch(batch.id);
+  });
+  return card;
+}
+
+function renderHistory() {
+  const batches = state.historyBatches || [];
+  if (elements.historyTotal) elements.historyTotal.textContent = String(batches.length).padStart(2, '0');
+  elements.historyEmpty?.classList.toggle('hidden', batches.length > 0);
+  if (!elements.historyList || !elements.historyCardTemplate) return;
+  if (!batches.length) {
+    elements.historyList.replaceChildren();
+    requestAnimationFrame(updateHistoryScrollNav);
+    return;
+  }
+
+  if (!expandedHistoryYears.size) expandedHistoryYears.add(String(batches[0].createdAt || '').slice(0, 4));
+  if (!expandedHistoryMonths.size) expandedHistoryMonths.add(String(batches[0].createdAt || '').slice(0, 7));
+
+  const dayTotals = new Map();
+  const years = new Map();
+  batches.forEach((b) => {
+    const raw = String(b.createdAt || '');
+    const day = raw.slice(0, 10);
+    const year = raw.slice(0, 4);
+    const month = raw.slice(0, 7);
+    dayTotals.set(day, (dayTotals.get(day) || 0) + 1);
+    if (!years.has(year)) years.set(year, new Map());
+    const months = years.get(year);
+    if (!months.has(month)) months.set(month, []);
+    months.get(month).push(b);
+  });
+
+  const dayIndex = new Map();
+  elements.historyList.replaceChildren(...[...years.entries()].map(([year, months]) => {
+    const yearDetails = document.createElement('details');
+    yearDetails.className = 'history-year';
+    yearDetails.open = expandedHistoryYears.has(year);
+    const yearCount = [...months.values()].reduce((sum, list) => sum + list.length, 0);
+    const yearSummary = document.createElement('summary');
+    yearSummary.className = 'history-year-summary';
+    yearSummary.innerHTML = `<span class="history-year-label">${year} 年<span class="history-group-count">${String(yearCount).padStart(2, '0')}</span></span>`;
+    yearDetails.appendChild(yearSummary);
+    yearDetails.addEventListener('toggle', () => {
+      if (yearDetails.open) expandedHistoryYears.add(year);
+      else expandedHistoryYears.delete(year);
+      requestAnimationFrame(updateHistoryScrollNav);
+    });
+
+    months.forEach((monthBatches, yearMonth) => {
+      const monthDetails = document.createElement('details');
+      monthDetails.className = 'history-month';
+      monthDetails.open = expandedHistoryMonths.has(yearMonth);
+      const monthNum = Number(yearMonth.slice(5, 7));
+      const monthSummary = document.createElement('summary');
+      monthSummary.className = 'history-month-summary';
+      monthSummary.innerHTML = `<span class="history-month-label">${monthNum} 月<span class="history-group-count">${String(monthBatches.length).padStart(2, '0')}</span></span>`;
+      const grid = document.createElement('div');
+      grid.className = 'history-month-grid';
+      const populateGrid = () => {
+        if (grid.childElementCount) return;
+        grid.replaceChildren(...monthBatches.map((batch) => createHistoryCard(batch, dayTotals, dayIndex)));
+      };
+      if (monthDetails.open) populateGrid();
+      monthDetails.addEventListener('toggle', () => {
+        if (monthDetails.open) {
+          expandedHistoryMonths.add(yearMonth);
+          populateGrid();
+        } else {
+          expandedHistoryMonths.delete(yearMonth);
+        }
+        requestAnimationFrame(updateHistoryScrollNav);
+      });
+      monthDetails.append(monthSummary, grid);
+      yearDetails.appendChild(monthDetails);
+    });
+    return yearDetails;
+  }));
+  requestAnimationFrame(updateHistoryScrollNav);
+}
+
+function isEditDirty() {
+  if (!state.editingBatch || !state.editingOriginal) return false;
+  return JSON.stringify(state.editingBatch) !== JSON.stringify(state.editingOriginal);
+}
+
+function updateEditSummary() {
+  const b = state.editingBatch;
+  if (!b) return;
+  if (elements.editPhotoTotal) elements.editPhotoTotal.textContent = String(b.images.length).padStart(2, '0');
+  if (elements.editDescriptionCount) elements.editDescriptionCount.textContent = String(b.description.length);
+  const dirty = isEditDirty();
+  if (elements.editSaveButton) elements.editSaveButton.disabled = state.editSaving || !dirty;
+  if (elements.editSaveSummary) {
+    if (state.editSaving) elements.editSaveSummary.textContent = '正在同步修改…';
+    else if (!b.images.length) elements.editSaveSummary.textContent = '保存将删除整批照片';
+    else if (dirty) elements.editSaveSummary.textContent = `保留 ${b.images.length} 张 · 点击同步到博客`;
+    else elements.editSaveSummary.textContent = '暂无改动';
+  }
+}
+
+function renderEditTags() {
+  if (!elements.editTags || !state.editingBatch) return;
+  elements.editTags.replaceChildren(...state.editingBatch.tags.map((tag, index) => {
+    const chip = document.createElement('span');
+    chip.className = 'tag-chip';
+    chip.textContent = tag;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = '×';
+    btn.setAttribute('aria-label', `删除标签 ${tag}`);
+    btn.addEventListener('click', () => {
+      state.editingBatch.tags.splice(index, 1);
+      renderEditTags();
+      updateEditSummary();
+    });
+    chip.appendChild(btn);
+    return chip;
+  }));
+}
+
+function renderEditPhotos() {
+  if (!elements.editPhotoList || !elements.editPhotoTemplate || !state.editingBatch) return;
+  elements.editPhotoList.replaceChildren(...state.editingBatch.images.map((image, index) => {
+    const item = elements.editPhotoTemplate.content.firstElementChild.cloneNode(true);
+    item.querySelector('img').src = image.preview || thumbUrl(image.src, 480);
+    item.querySelector('.photo-order').textContent = String(index + 1).padStart(2, '0');
+    const alt = item.querySelector('.photo-alt');
+    alt.value = image.alt || '';
+    alt.addEventListener('input', () => {
+      image.alt = alt.value;
+      updateEditSummary();
+    });
+    item.querySelector('.remove').addEventListener('click', () => {
+      if (image.preview?.startsWith('blob:')) URL.revokeObjectURL(image.preview);
+      state.editingBatch.images.splice(index, 1);
+      renderEditPhotos();
+      updateEditSummary();
+    });
+    return item;
+  }));
+  requestAnimationFrame(updateEditScrollNav);
+}
+
+function addEditFiles(fileList) {
+  if (!state.editingBatch || state.editSaving) return;
+  const supported = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif']);
+  const files = [...fileList].filter((file) => supported.has(file.type) && file.size <= 25 * 1024 * 1024);
+  const remaining = Math.max(0, 100 - state.editingBatch.images.length);
+  files.slice(0, remaining).forEach((file) => state.editingBatch.images.push({
+    file, preview: URL.createObjectURL(file), alt: fileAlt(file.name), src: '', isNew: true
+  }));
+  renderEditPhotos();
+  updateEditSummary();
+}
+
+function openEditBatch(id) {
+  const source = (state.historyBatches || []).find((item) => item.id === id);
+  if (!source) return;
+  state.editingOriginal = structuredClone(source);
+  state.editingBatch = structuredClone(source);
+  elements.editView?.classList.remove('show-details');
+  if (elements.editDate) elements.editDate.value = String(source.createdAt || '').slice(0, 10);
+  if (elements.editDescription) elements.editDescription.value = source.description || '';
+  renderEditTags();
+  renderEditPhotos();
+  updateEditSummary();
+  setViewMode('edit');
+}
+
+async function saveEditBatch() {
+  const b = state.editingBatch;
+  if (!b || state.editSaving || !isEditDirty()) return;
+  const origDate = String(state.editingOriginal.createdAt || '');
+  const timeSuffix = origDate.slice(10) || 'T12:00:00+08:00';
+  const nextCreatedAt = `${elements.editDate.value}${timeSuffix}`;
+  state.editSaving = true;
+  updateEditSummary();
+  try {
+    if (preview.length) {
+      if (!b.images.length) {
+        state.historyBatches = state.historyBatches.filter((item) => item.id !== b.id);
+        showFloatingNotice('批次已删除', '演示模式已同步移除', 'success');
+      } else {
+        const cleanImages = b.images.map((img) => ({ src: img.src || img.preview, alt: img.alt || '图片' }));
+        const updated = { ...b, createdAt: nextCreatedAt, images: cleanImages };
+        const idx = state.historyBatches.findIndex((item) => item.id === b.id);
+        if (idx !== -1) state.historyBatches[idx] = updated;
+        state.historyBatches.sort((a, b2) => String(b2.createdAt || '').localeCompare(String(a.createdAt || '')));
+        showFloatingNotice('修改已同步', '演示模式已保存更新', 'success');
+      }
+      state.editingBatch = null;
+      state.editingOriginal = null;
+      historyRightTarget = 'publish';
+      setViewMode('history');
+      return;
+    }
+    const pendingUploads = b.images.filter((img) => img.isNew && img.file && !img.src);
+    for (let i = 0; i < pendingUploads.length; i += 1) {
+      const img = pendingUploads[i];
+      if (elements.editSaveSummary) elements.editSaveSummary.textContent = `正在上传新增第 ${i + 1} / ${pendingUploads.length} 张…`;
+      const credentials = await api('/uploads/token', {
+        method: 'POST', body: JSON.stringify({ batchId: b.id, filename: img.file.name, mime: img.file.type, size: img.file.size })
+      });
+      img.src = await uploadToQiniu({ file: img.file }, credentials);
+      delete img.isNew;
+    }
+    const cleanImages = b.images.map((img) => ({ src: img.src, alt: String(img.alt || '').trim().slice(0, 200) || '图片' }));
+    const result = await api(`/batches/${encodeURIComponent(b.id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({
+        createdAt: nextCreatedAt,
+        description: b.description,
+        tags: b.tags,
+        images: cleanImages
+      })
+    });
+    if (result.deleted) {
+      state.historyBatches = (state.historyBatches || []).filter((item) => item.id !== b.id);
+      showFloatingNotice('批次已删除', '照片已从博客图片集移除', 'success');
+    } else if (result.batch) {
+      const idx = (state.historyBatches || []).findIndex((item) => item.id === b.id);
+      if (idx !== -1) state.historyBatches[idx] = result.batch;
+      state.historyBatches?.sort((a, b2) => String(b2.createdAt || '').localeCompare(String(a.createdAt || '')));
+      showFloatingNotice('修改已同步', '已提交到博客图片集', 'success');
+    }
+    state.editingBatch = null;
+    state.editingOriginal = null;
+    historyRightTarget = 'publish';
+    setViewMode('history');
+  } catch (error) {
+    showFloatingNotice('保存失败', error?.message || String(error || '请稍后重试'), 'danger');
+  } finally {
+    state.editSaving = false;
+    updateEditSummary();
+  }
+}
+
+async function deleteBatchById(id) {
+  try {
+    if (!preview.length) {
+      await api(`/batches/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    }
+    state.historyBatches = (state.historyBatches || []).filter((item) => item.id !== id);
+    showFloatingNotice('批次已删除', '已从博客图片集移除', 'success');
+    if (state.viewMode === 'edit') {
+      state.editingBatch = null;
+      state.editingOriginal = null;
+      historyRightTarget = 'publish';
+      setViewMode('history');
+    } else renderHistory();
+  } catch (error) {
+    showFloatingNotice('删除失败', error?.message || String(error || '请稍后重试'), 'danger');
+  }
+}
+
+elements.navPublish?.addEventListener('click', () => { historyRightTarget = 'publish'; setViewMode('publish'); });
+elements.navHistory?.addEventListener('click', () => { historyRightTarget = 'publish'; setViewMode('history'); });
+elements.historyRefresh?.addEventListener('click', () => loadHistoryBatches(true));
+elements.editBack?.addEventListener('click', () => { historyRightTarget = 'publish'; setViewMode('history'); });
+elements.editAddMore?.addEventListener('click', () => elements.editFileInput?.click());
+elements.editFileInput?.addEventListener('change', () => { addEditFiles(elements.editFileInput.files); elements.editFileInput.value = ''; });
+elements.editDate?.addEventListener('change', () => {
+  if (!state.editingBatch) return;
+  const timeSuffix = String(state.editingOriginal?.createdAt || '').slice(10) || 'T12:00:00+08:00';
+  state.editingBatch.createdAt = `${elements.editDate.value}${timeSuffix}`;
+  updateEditSummary();
+});
+elements.editDescription?.addEventListener('input', () => {
+  if (!state.editingBatch) return;
+  state.editingBatch.description = elements.editDescription.value;
+  updateEditSummary();
+});
+elements.editTagInput?.addEventListener('keydown', (event) => {
+  if ((event.key === 'Enter' || event.key === ',' || event.key === '，') && state.editingBatch) {
+    event.preventDefault();
+    const val = elements.editTagInput.value.trim().slice(0, 24);
+    elements.editTagInput.value = '';
+    if (val && !state.editingBatch.tags.includes(val) && state.editingBatch.tags.length < 20) {
+      state.editingBatch.tags.push(val);
+      renderEditTags();
+      updateEditSummary();
+    }
+  }
+});
+elements.editSaveButton?.addEventListener('click', saveEditBatch);
+elements.editDeleteBatch?.addEventListener('click', () => {
+  if (!state.editingBatch) return;
+  const btn = elements.editDeleteBatch;
+  if (btn.dataset.confirm !== '1') {
+    btn.dataset.confirm = '1';
+    btn.textContent = '确定删除';
+    setTimeout(() => { if (btn.isConnected) { btn.dataset.confirm = ''; btn.textContent = '删除整批'; } }, 3000);
+    return;
+  }
+  btn.dataset.confirm = '';
+  btn.textContent = '删除整批';
+  deleteBatchById(state.editingBatch.id);
+});
 document.addEventListener('click', (event) => {
   if (elements.avatarMenu.classList.contains('open') && !event.target.closest('.avatar-menu-wrap')) setMenuOpen(false);
 });
@@ -805,7 +1332,7 @@ async function autoReconnect() {
       reconnectAttempts = 0;
       if (state.token && !updateCheckedAfterOnline) {
         updateCheckedAfterOnline = true;
-        setTimeout(() => autoCheckForUpdates(), 800);
+        setTimeout(() => autoCheckForUpdates(true), 800);
       }
     } else {
       scheduleReconnect();
@@ -847,6 +1374,99 @@ setInterval(() => { if (elements.connection.classList.contains('online')) autoCh
 
 if (preview.length) {
   state.token = 'preview';
+  const makeSvg = (c) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 300"><rect width="240" height="300" fill="${c}"/><circle cx="120" cy="130" r="44" fill="#fff" opacity=".35"/></svg>`)}`;
+  state.historyBatches = [
+    {
+      id: '20261127-110752-019c',
+      createdAt: '2026-11-27T11:07:52+08:00',
+      description: '周五午后路边的光影，顺手拍了几张留念。',
+      tags: ['日常', '光影'],
+      images: ['#b9adff', '#ffcd5d', '#ff8cb3', '#69c8a7', '#9bb7ff', '#f4a261'].map((c, i) => ({
+        src: makeSvg(c), alt: `路边光影 0${i + 1}`
+      }))
+    },
+    {
+      id: '20261127-184510-7b21',
+      createdAt: '2026-11-27T18:45:10+08:00',
+      description: '秒速5厘米樱花电车截图合集。',
+      tags: ['秒5'],
+      images: ['#ff8cb3', '#c7b8ff', '#ffd97d'].map((c, i) => ({
+        src: makeSvg(c), alt: `秒速5厘米 0${i + 1}`
+      }))
+    },
+    {
+      id: '20261114-152000-4a12',
+      createdAt: '2026-11-14T15:20:00+08:00',
+      description: '银杏落叶铺满街道的下午。',
+      tags: ['日常', '秋色'],
+      images: ['#ffcd5d', '#f4a261', '#ffd97d', '#f7b781'].map((c, i) => ({
+        src: makeSvg(c), alt: `银杏秋色 0${i + 1}`
+      }))
+    },
+    {
+      id: '20261022-193000-9c31',
+      createdAt: '2026-10-22T19:30:00+08:00',
+      description: '晚自习回来的路灯和微风。',
+      tags: ['日常'],
+      images: ['#9bb7ff', '#b9adff', '#b0c7ff'].map((c, i) => ({
+        src: makeSvg(c), alt: `夜色路灯 0${i + 1}`
+      }))
+    },
+    {
+      id: '20261015-101200-2d44',
+      createdAt: '2026-10-15T10:12:00+08:00',
+      description: '新收集的一组动漫头像备用。',
+      tags: ['头像', 'ZZZ'],
+      images: ['#ffa6c5', '#c7b8ff', '#83d4b8', '#ffcd5d', '#9bb7ff'].map((c, i) => ({
+        src: makeSvg(c), alt: `ZZZ头像 0${i + 1}`
+      }))
+    },
+    {
+      id: '20261003-164000-8e55',
+      createdAt: '2026-10-03T16:40:00+08:00',
+      description: '国庆假期海边日落随拍。',
+      tags: ['风景', '日落'],
+      images: ['#f7b781', '#ff8cb3', '#ffcd5d'].map((c, i) => ({
+        src: makeSvg(c), alt: `海边日落 0${i + 1}`
+      }))
+    },
+    {
+      id: '20260930-221922-51ec',
+      createdAt: '2026-09-30T22:19:22+08:00',
+      description: '头像图片备选集。',
+      tags: ['头像'],
+      images: ['#69c8a7', '#9bb7ff', '#f4a261', '#ffa6c5'].map((c, i) => ({
+        src: makeSvg(c), alt: `头像 0${i + 1}`
+      }))
+    },
+    {
+      id: '20260918-094500-3e10',
+      createdAt: '2026-09-18T09:45:00+08:00',
+      description: '秋季晴空与晚霞记录。',
+      tags: ['日常', '风景'],
+      images: ['#f7b781', '#b0c7ff'].map((c, i) => ({
+        src: makeSvg(c), alt: `晚霞 0${i + 1}`
+      }))
+    },
+    {
+      id: '20260809-141500-6f77',
+      createdAt: '2026-08-09T14:15:00+08:00',
+      description: '盛夏的云朵与冰镇汽水。',
+      tags: ['夏日', '日常'],
+      images: ['#83d4b8', '#b0c7ff', '#ffd97d'].map((c, i) => ({
+        src: makeSvg(c), alt: `盛夏云朵 0${i + 1}`
+      }))
+    },
+    {
+      id: '20251224-203000-1a88',
+      createdAt: '2025-12-24T20:30:00+08:00',
+      description: '去年冬夜的圣诞树与街景。',
+      tags: ['冬日', '纪念'],
+      images: ['#69c8a7', '#ff8cb3', '#ffcd5d', '#b9adff'].map((c, i) => ({
+        src: makeSvg(c), alt: `冬夜街景 0${i + 1}`
+      }))
+    }
+  ];
   const mode = preview.find((item) => item in previewDays);
   if (mode) { const d = new Date(Date.now() + previewDays[mode] * 86400000); state.githubTokenExpiresAt = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
   if (preview.includes('update')) state.availableUpdate = { kind: 'preview' };
@@ -856,7 +1476,7 @@ if (preview.length) {
     const colors = ['#b9adff', '#ffcd5d', '#ff8cb3', '#69c8a7', '#9bb7ff', '#f4a261', '#c7b8ff', '#ffd97d', '#ffa6c5', '#83d4b8', '#b0c7ff', '#f7b781'];
     state.photos = colors.map((c, i) => {
       const num = String(i + 1).padStart(2, '0');
-      const dataUrl = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 300"><rect width="240" height="300" fill="${c}"/><circle cx="120" cy="130" r="44" fill="#fff" opacity=".35"/></svg>`)}`;
+      const dataUrl = makeSvg(c);
       return {
         id: `preview-${i + 1}`, file: { name: `photo-${num}.jpg`, size: 1200000 + i * 300000 }, name: `photo-${num}.jpg`, alt: `示例照片 ${num}`, size: 1200000 + i * 300000,
         preview: dataUrl, src: dataUrl, status: 'pending', progress: 0, error: ''
@@ -864,7 +1484,10 @@ if (preview.length) {
     });
     renderPhotos();
   }
-  showWorkspace(); renderTokenExpiry(); renderRecentTags();
+  if (preview.includes('history')) setViewMode('history');
+  else if (preview.includes('edit')) openEditBatch(state.historyBatches[0].id);
+  else showWorkspace();
+  renderTokenExpiry(); renderRecentTags();
   if (preview.includes('dialog')) showTokenToast('expired');
   if (preview.includes('published')) showFloatingNotice('发布成功', '批次 acbe561 已同步到图片集', 'success');
 }
