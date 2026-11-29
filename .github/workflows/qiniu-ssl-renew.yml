@@ -1,0 +1,63 @@
+name: Renew Qiniu SSL Certificate
+
+on:
+  schedule:
+    - cron: '0 3 1,15 * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Force renew even if certificate has > 30 days left'
+        type: boolean
+        default: false
+
+jobs:
+  renew:
+    runs-on: ubuntu-latest
+    env:
+      QINIU_CERT_DOMAIN: img.158468.xyz
+      RENEW_THRESHOLD_DAYS: '30'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Check live certificate expiry
+        id: check
+        env:
+          FORCE_RENEW: ${{ inputs.force == true }}
+        run: node apps/gallery-api/scripts/qiniu-ssl.mjs check
+
+      - name: Install acme.sh
+        if: steps.check.outputs.should_renew == 'true'
+        run: |
+          curl -fsSL https://get.acme.sh | sh -s email=ssl@158468.xyz
+          "$HOME/.acme.sh/acme.sh" --set-default-ca --server letsencrypt
+
+      - name: Issue certificate via Cloudflare DNS-01
+        if: steps.check.outputs.should_renew == 'true'
+        env:
+          CF_Token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          mkdir -p /tmp/qiniu-cert
+          "$HOME/.acme.sh/acme.sh" --issue \
+            --dns dns_cf \
+            -d "$QINIU_CERT_DOMAIN" \
+            --keylength 2048 \
+            --force
+          "$HOME/.acme.sh/acme.sh" --install-cert \
+            -d "$QINIU_CERT_DOMAIN" \
+            --key-file /tmp/qiniu-cert/privkey.pem \
+            --fullchain-file /tmp/qiniu-cert/fullchain.pem
+
+      - name: Upload and bind certificate to Qiniu CDN
+        if: steps.check.outputs.should_renew == 'true'
+        env:
+          QINIU_ACCESS_KEY: ${{ secrets.QINIU_ACCESS_KEY }}
+          QINIU_SECRET_KEY: ${{ secrets.QINIU_SECRET_KEY }}
+          CERT_FULLCHAIN_PATH: /tmp/qiniu-cert/fullchain.pem
+          CERT_KEY_PATH: /tmp/qiniu-cert/privkey.pem
+        run: node apps/gallery-api/scripts/qiniu-ssl.mjs deploy
