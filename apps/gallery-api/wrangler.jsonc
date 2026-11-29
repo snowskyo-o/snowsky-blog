@@ -24,10 +24,9 @@
     }
   ],
   "vars": {
-    "QINIU_BUCKET": "snowsky-blog",
-    // 七牛测试域名不支持 HTTPS，仅用于上传链路联调；正式发布前必须替换为自定义 HTTPS 域名。
-    "QINIU_DOMAIN": "http://tp35stvo2.hn-bkt.clouddn.com",
-    "QINIU_UPLOAD_URL": "https://up-z2.qiniup.com",
+    "QINIU_BUCKET": "snowsky-gallery",
+    "QINIU_DOMAIN": "https://img.158468.xyz",
+    "QINIU_UPLOAD_URL": "https://up-as0.qiniup.com",
     "GITHUB_OWNER": "snowskyo-o",
     "GITHUB_REPO": "snowsky-blog",
     "GITHUB_RELEASE_REPO": "snowsky-blog",
